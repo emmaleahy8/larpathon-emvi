@@ -5,6 +5,8 @@ import { createDailyCase, createFreeCase } from "./engine";
 import { answerWithScript, challenge, newProgress } from "./progress";
 import { rankFor, scoreAccusation } from "./scoring";
 
+const allRight = { what: true, why: true };
+
 const coverUp = () =>
   createFreeCase({ recent: [], force: { archetypeId: "cover_up", incidentId: "pizza" } }, "seed-1");
 
@@ -88,7 +90,7 @@ describe("scoring", () => {
   const right: Accusation = { ...secret.solution, evidence: [clue("k_mark"), quote("c_wit_owner")] };
 
   test("a perfect accusation", () => {
-    const reveal = scoreAccusation(secret, progress, right, secret.public.clues.map((c) => c.id));
+    const reveal = scoreAccusation(secret, progress, right, secret.public.clues.map((c) => c.id), allRight);
     const efficiency = Math.min(10, progress.actionsLeft * 2);
     expect(reveal.score).toEqual({ who: 40, what: 20, why: 20, evidence: 10, efficiency, total: 90 + efficiency });
     expect([reveal.rank, reveal.missedClueIds, reveal.wrongAccusedLine]).toEqual(["S", [], null]);
@@ -96,7 +98,7 @@ describe("scoring", () => {
 
   test("the wrong person loses evidence and efficiency points", () => {
     const who = secret.claims.find((c) => c.id === "c_wit_owner")!.speaker;
-    const reveal = scoreAccusation(secret, progress, { ...right, who }, []);
+    const reveal = scoreAccusation(secret, progress, { ...right, who }, [], allRight);
     expect(reveal.score.total).toBe(40);
     expect(reveal.wrongAccusedLine).toBeTruthy();
   });

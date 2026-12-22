@@ -7,6 +7,7 @@ import { GET as daily } from "@/app/api/daily/route";
 import { archetypes } from "@/content/archetypes";
 import type { EvidenceRef } from "@/lib/types";
 import { ROOMMATE_IDS } from "./engine";
+import { answerLabels } from "./judge";
 import { openToken } from "./token";
 
 beforeAll(() => {
@@ -28,7 +29,7 @@ const getDaily = async (date: string) => {
 /** Nothing the browser can read before the reveal may name the answer. */
 function expectNoSecrets(body: Record<string, unknown>) {
   const visible = JSON.stringify({ ...body, token: undefined });
-  for (const word of ["brokenBy", '"stages"', '"solution"', "archetype"]) expect(visible).not.toContain(word);
+  for (const word of ["whatOptions", "whyOptions", "brokenBy", '"stages"', '"solution"', "archetype"]) expect(visible).not.toContain(word);
 }
 
 describe.each(archetypes.map((a) => a.id))("%s through the API", (archetypeId) => {
@@ -67,7 +68,7 @@ describe.each(archetypes.map((a) => a.id))("%s through the API", (archetypeId) =
     expect(challenges).toBeGreaterThan(0);
 
     const result = await post(accuse, {
-      token, accusation: { ...secret.solution, evidence: [] }, foundClueIds: found,
+      token, accusation: { who: culprit, ...answerLabels(secret), evidence: [] }, foundClueIds: found,
     });
     expect(result.status).toBe(200);
     expect(result.body.correct).toEqual({ who: true, what: true, why: true });

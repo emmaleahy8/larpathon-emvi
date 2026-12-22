@@ -55,9 +55,13 @@ export function rateLimit(request: Request) {
 
 export function caseResponse(secret: SecretCase): CaseResponse {
   const progress = newProgress();
+  // The possible answers never leave the server.
+  const { whatOptions, whyOptions, ...visible } = secret.public;
+  void whatOptions;
+  void whyOptions;
   return {
     token: sealToken({ v: 1, secret, progress }),
-    case: secret.public,
+    case: visible,
     actionsLeft: progress.actionsLeft,
   };
 }

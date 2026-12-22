@@ -2,7 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import { PaperButton, sameRef } from "@/components/notebook/parts";
-import { ROOMMATES } from "@/lib/constants";
+import { MAX_ANSWER_LENGTH, ROOMMATES } from "@/lib/constants";
 import { useGameStore } from "@/lib/store";
 import type { EvidenceRef, RoommateId } from "@/lib/types";
 
@@ -18,6 +18,27 @@ function Question({ title, note, children }: { title: string; note?: string; chi
   );
 }
 
+function Answer({ title, hint, value, onChange }: {
+  title: string;
+  hint: string;
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <label className="block">
+      <span className="font-heading text-lg">{title}</span>
+      <input
+        type="text"
+        value={value}
+        maxLength={MAX_ANSWER_LENGTH}
+        placeholder={hint}
+        onChange={(event) => onChange(event.target.value)}
+        className="mt-1 w-full rounded border border-ink/40 bg-transparent px-3 py-2 text-sm outline-none focus:border-ink"
+      />
+    </label>
+  );
+}
+
 function Form() {
   const gameCase = useGameStore((state) => state.case);
   const foundIds = useGameStore((state) => state.foundClueIds);
@@ -28,8 +49,8 @@ function Form() {
   const cancel = useGameStore((state) => state.cancelAccusation);
 
   const [who, setWho] = useState<RoommateId | null>(null);
-  const [what, setWhat] = useState<string | null>(null);
-  const [why, setWhy] = useState<string | null>(null);
+  const [what, setWhat] = useState("");
+  const [why, setWhy] = useState("");
   const [evidence, setEvidence] = useState<EvidenceRef[]>([]);
 
   if (!gameCase) return null;
@@ -48,7 +69,7 @@ function Form() {
   const has = (ref: EvidenceRef) => evidence.some((item) => sameRef(item, ref));
   const toggle = (ref: EvidenceRef) =>
     setEvidence(has(ref) ? evidence.filter((item) => !sameRef(item, ref)) : [...evidence, ref]);
-  const complete = who !== null && what !== null && why !== null;
+  const complete = who !== null && what.trim() !== "" && why.trim() !== "";
 
   return (
     <div className="w-full max-w-2xl space-y-5 rounded bg-paper p-6 text-ink">
@@ -65,21 +86,8 @@ function Form() {
         ))}
       </Question>
 
-      <Question title="What happened?">
-        {gameCase.whatOptions.map((option) => (
-          <PaperButton key={option.id} on={what === option.id} onClick={() => setWhat(option.id)} className="text-sm">
-            {option.label}
-          </PaperButton>
-        ))}
-      </Question>
-
-      <Question title="Why?">
-        {gameCase.whyOptions.map((option) => (
-          <PaperButton key={option.id} on={why === option.id} onClick={() => setWhy(option.id)} className="text-sm">
-            {option.label}
-          </PaperButton>
-        ))}
-      </Question>
+      <Answer title="What happened?" hint="In your own words." value={what} onChange={setWhat} />
+      <Answer title="Why?" hint="What made them do it?" value={why} onChange={setWhy} />
 
       <Question title="Your evidence" note={`Up to ${MAX_EVIDENCE}. ${evidence.length} picked.`}>
         {items.length === 0 && <p className="text-sm opacity-70">You found nothing. Bold.</p>}
@@ -108,7 +116,7 @@ function Form() {
           onClick={() => complete && accuse({ who, what, why, evidence })}
           className="font-heading rounded bg-stamp px-6 py-2 text-lg text-paper hover:opacity-90 disabled:opacity-40"
         >
-          {busy ? "Filing…" : "Accuse"}
+          {busy ? "Judging…" : "Accuse"}
         </button>
       </footer>
     </div>

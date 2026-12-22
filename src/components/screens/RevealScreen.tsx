@@ -38,12 +38,10 @@ export function RevealScreen() {
 
   if (!reveal || !gameCase) return null;
 
-  const label = (options: { id: string; label: string }[], id: string) =>
-    options.find((option) => option.id === id)?.label ?? id;
   const answers = [
     { name: "Who", answer: ROOMMATES[reveal.solution.who].name, right: reveal.correct.who, points: reveal.score.who },
-    { name: "What", answer: label(gameCase.whatOptions, reveal.solution.what), right: reveal.correct.what, points: reveal.score.what },
-    { name: "Why", answer: label(gameCase.whyOptions, reveal.solution.why), right: reveal.correct.why, points: reveal.score.why },
+    { name: "What", answer: reveal.solution.what, right: reveal.correct.what, points: reveal.score.what },
+    { name: "Why", answer: reveal.solution.why, right: reveal.correct.why, points: reveal.score.why },
   ];
   const missed = gameCase.clues.filter((clue) => reveal.missedClueIds.includes(clue.id));
 
