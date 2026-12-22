@@ -22,6 +22,8 @@ export interface CaseSpec {
   incident: IncidentTemplate;
   /** Index into incident.solutions. */
   solution: number;
+  /** Free Play only. Evidence constraints stay server-side. */
+  limits?: Record<string, { axis: "what" | "why"; options: string[]; suffix: string }>;
   details: DetailSet;
   casting: Casting;
   /** Minutes after midnight. */
@@ -239,4 +241,3 @@ export function createDailyCase(dateKey: string): SecretCase {
   const random = seededRandom(`daily:${dateKey}`);
   return checkedCase(dailySpec(dateKey, random), { caseId: `daily-${dateKey}`, mode: "daily", dateKey }, random);
 }
-

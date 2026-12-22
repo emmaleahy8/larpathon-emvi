@@ -7,7 +7,7 @@ import type { CaseSpec } from "./engine";
  * Different incidents can support the same option with different observations.
  */
 export function candidates(
-  { incident, archetype, casting }: Pick<CaseSpec, "incident" | "archetype" | "casting">,
+  { incident, archetype, casting, limits }: Pick<CaseSpec, "incident" | "archetype" | "casting" | "limits">,
   board: SecretCase["public"],
   known: ReadonlySet<string>,
 ): SecretCase["solution"][] {
@@ -22,6 +22,13 @@ export function candidates(
     const clue = board.clues.find((entry) => entry.id === item.id);
     if (!clue) continue;
     for (const axis of item.proves ?? []) {
+      if (limits) {
+        const bound = limits[item.id];
+        if (!bound || bound.axis !== axis || !clue.text.endsWith(bound.suffix)) return [];
+        const remaining = axis === "what" ? what : why;
+        for (const id of remaining) if (!bound.options.includes(id)) remaining.delete(id);
+        continue;
+      }
       // Match the authored physical proof, never free-form prose from the model.
       const allowed = new Set(incident.solutions
         .filter((row) => {

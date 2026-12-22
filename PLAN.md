@@ -29,7 +29,7 @@ edits it on `main` and tells Xavi before either of you codes against it.
 | Notebook | 3 tabs: Case (with Who/What/Why grid), Clues, Chats. Always visible |
 | Map | 7 rooms, 45×24 tiles of 16 px, one Phaser scene, two camera views. No laundry room; the laundry basket is in the bathroom |
 | Roommate movement | They change rooms only when off-screen, after 4 and 8 actions. No walking paths |
-| Modes | Daily Case and Free Play. Daily uses only human-approved details, so everyone gets identical facts; Free Play uses fresh AI details |
+| Modes | Daily Case and Free Play. Daily uses only human-approved details, so everyone gets identical facts; Free Play invents new incidents and details |
 | Storage | `localStorage` only. **No Supabase**: no accounts or leaderboard, and case state travels in an encrypted token |
 | AI order | Gemini, then Groq, then scripted. Groq's published limits are low (about 100 requests/day per model on the Developer table), so it stays the backup. This replaces my earlier suggestion to use Groq for chat |
 | Screen | Laptop only, 1280×720 and up. Smaller screens see "Best on a laptop" |
@@ -129,7 +129,7 @@ forces it and uses the approved details. Casting is still random, so the names b
 - Notebook: Case grid, Clues, Chats
 - Accusation, reveal, score, "How do you handle it?" ending, play again
 - All six archetypes, two incidents, and the bonus secret; Daily Case and Free Play
-- The AI picks the archetype and writes the details, checked by code
+- The AI picks a seeded archetype and writes the incident, choices and details, checked by code
 - Scripted fallback, so the game is fully solvable with no AI
 
 **Nice to have, in this order**
@@ -317,82 +317,13 @@ export const ReplySchema = z.object({
 
 **Implementation handoff.** Xavi owns Call A in `src/server/case-writer.ts`. Emma supplies the provider adapter and route wiring in E6. See the commented handoff in CLAUDE.md. Keep the synchronous E3 path for AI_MODE=off. Use writeFreeCase or writeDailyCase once per enabled request. The new async entry points return the same SecretCase plus a private detailsSource counter. No API contract changes.
 
-Code prepares everything that must be right; the AI then chooses and decorates.
+Free Play invents a new incident in a single provider request. The writer gets up to three seeded archetype briefs, without the last two played. Each has a location, theme, code-selected cast, fixed answer indexes, four constraints and required detail slots. Recent generated item IDs inform the avoid list. Pizza and mug are whole-case backups.
 
-1. Code makes up to **3 drafts, each with a different archetype**, leaving out the last two archetypes played and, where possible,
-   the last incident. Each draft already has its incident, a solution that suits the archetype, casting, times and bonus on or off.
-2. The AI picks the draft it can make funniest and writes that draft's details, title, intro and jokes, all in one call.
-3. Code checks the details, fills the gaps and runs `validateCase`.
+The model returns JSON `{choice,story}`. The current prompt and exact field checks live in `src/server/generated-incident.ts`. The story supplies an opening, four actions, four motives, four physical observations, details, confession and three outcomes. Guilty Secret needs a linked verbal slip. False Premise needs a lookalike and its explanation. No model-supplied scoring keys, role assignments or challenge links are accepted.
 
-System:
+Code independently intersects the two action sets and two motive sets. Two extra searchable clues carry the second observations. The engine checks the grid against reachable pre-confession evidence and the original scoring tuple. Server-only CaseSpec.limits holds the mappings. These checks establish structural solvability. Playtest language and clue relevance with real replies.
 
-```
-You are the case writer for "Bad Roommates", a comic detective game that treats petty dorm
-disputes like serious crimes. British-style deadpan, absurdly specific, family friendly.
-
-You receive case drafts. The logic of each is finished and correct. You choose one and fill
-its gaps with funny details. You never change the logic.
-
-Rules for details:
-- Fill every slot listed for the draft you choose. Follow its brief, grammar and length exactly:
-  your text is dropped into the middle of a fixed sentence.
-- Details must fit the incident, what happened, the confession and the motive given.
-- Slots marked as proof of another slot must obviously match it.
-- Be specific and surprising. Do not reuse the examples or anything in the avoid list.
-- Never include a roommate's name, a clock time, "he" or "she", or any hint of who did it.
-- Secrets are embarrassing or petty, never cruel, criminal, sexual, or about health,
-  religion, ethnicity or anyone's body.
-
-Rules for title, intro and notes:
-- Never use a roommate's name. Never hint at who did it, what happened or why.
-- Notes describe ordinary, unhelpful things. They must not look like evidence.
-
-Plain text only: no emoji, no markdown.
-```
-
-Prompt:
-
-```
-DRAFTS
-{for each draft:}
-Draft {draftId}
-- Kind of puzzle: {archetypeName}. {archetypeLesson}
-- Incident: {incidentTitle}. {incidentIntro}
-- What really happened: {whatLabel}. Motive: {whyLabel}.
-- The culprit will confess: "{confession}"
-- Found at the scene: "{whatProof}"
-- Culprit's personality: {culpritPersona}
-- Liar's personality: {liarPersona}
-- Helper's personality: {helperPersona}
-- Witness's personality: {witnessPersona}
-- Slots (including the bonus slots if this draft has the bonus):
-  {slotId} (max {maxChars} characters): {brief} Example: {example}
-
-AVOID (already used in approved cases): {approved values for these slots}
-
-Choose the draft you can make funniest, then write:
-- choice: its draft id.
-- details: one entry for every slot of that draft.
-- title: a funny case title, at most 6 words.
-- intro: the same facts as its incident intro, retold as a noir detective would, at most
-  45 words. Keep every time and item exactly as given. State only what was seen, never
-  a guess about what happened.
-- objectNotes: one entry for each of these object ids, at most 18 words each: {objectIds}
-- roomNotes: one entry for each of these room ids, at most 14 words each: {roomIds}
-```
-
-**Checks in code**
-
-| Part | Rejected if | Then |
-|---|---|---|
-| `choice` | Not one of the draft ids | Use the first draft with approved details |
-| `details` | Any slot is missing, empty, over its limit, repeated, or contains a roommate's name, `he`/`she`, a clock time, a line break or `{{` | Use an approved set for **the same draft**, with that set's solution. Never mix AI and approved details |
-| `title`, `intro`, notes | Missing, too long (50, 350 and 160 characters), or contains a roommate's name or the incident's `slipKeyword`. The intro must also contain both times | Replace only that field with the default text |
-
-Unknown ids are dropped, as are notes for objects that hold a clue. Code can check form but not meaning, so the matching rule in 6.5 does
-the rest: evidence that must match always shares one slot.
-
-For Daily Cases and forced cases, code sends a single draft and ignores `choice` and `details`.
+Generated IDs begin with `new_`. They are valid history entries, not registry keys. The encrypted case is self-contained. Reject malformed, repeated or inconsistent structured output as a unit. Daily and forced games accept cosmetic text only. In E6 pass the prompts through the provider unchanged. Return parsed JSON, not an SDK envelope. Keep a timeout and use the approved fallback on provider failure.
 
 ### Call B: answer
 
@@ -1838,7 +1769,7 @@ export const pizza: IncidentTemplate = {
 
 1. Seed a random generator: `daily:<date>` for Daily, a random UUID for Free Play.
 2. Choose the case type:
-   - **Free Play:** make up to 3 drafts and let call A choose.
+   - **Free Play:** make up to 3 abstract drafts and let Call A choose and write the incident. Do not restrict the solved indexes to registered outcomes.
    - **Daily:** archetype = (day number − 1) modulo 6 in the order of the table in 6.5, so it changes every day; 2026-12-22 is day 1. The incident and approved set come from the seed.
    - **Forced:** as given, with a seeded approved set.
 3. Pick casting, start time and bonus (50%) from the seed. An approved set brings its own solution.
@@ -2092,7 +2023,7 @@ None, so there is no SQL. Nothing in the MVP needs shared data.
 - Merge everything, set `NEXT_PUBLIC_USE_MOCKS=0`. Both play the live site from start to finish. Fix blockers only.
 
 **E6. Real AI** *(waits on I1)*
-- Build: `runAI`, cooldown, answers and caught reactions first; then the case writer with its checks and fallback.
+- Build: `runAI`, cooldown, answers and caught reactions first; then wire the existing Call A case writer as documented in CLAUDE.md.
 - Files: `src/server/ai.ts`, `prompts.ts`, the ask, challenge, case and daily routes.
 - Check: replies show `source: "gemini"`. A wrong Gemini key gives `"groq"`; both wrong gives `"scripted"`. The game still works each time.
   Ten new Free Play cases use at least four archetypes, never repeating either of the last two, and log how often approved details were needed.
@@ -2289,4 +2220,4 @@ For new content, run the following from the repo root.
 
 The second command creates a private AI writing brief with the last two motifs excluded by instruction. The offline planner chooses the six mathematical observations before receiving a story. The checker removes observations one at a time to detect redundant constraints. This stricter authoring exercise is separate from the deliberately redundant challenge routes used in gameplay.
 
-Review the resulting story before mapping it to the incident and archetype contracts in section 6.5. Only include compatible pairs. Register approved content in src/content/incidents/index.ts and run npm test and npm run typecheck. The offline tools and live Free Play share src/server/mystery-math.mjs. Free Play solves seeded graphs until the unique answer fits an approved incident row, with a bounded fallback to the original draft. The selected role assignments and private alternative lists inform the writer. Playable clues and legal challenges still use the authored templates. The provider cannot set the answer. Daily and forced cases keep approved gameplay.
+Review the resulting story before mapping it to the incident and archetype contracts in section 6.5. Only include compatible pairs. Register approved content in src/content/incidents/index.ts and run npm test and npm run typecheck. The offline tools and live Free Play share src/server/mystery-math.mjs. Free Play solves seeded graphs before the writer invents the context. The incident registry is needed only for approved fallback, Daily and forced play. The selected role assignments and private alternative lists inform the writer. Playable clues and legal challenges still use the authored templates. The provider cannot set the answer. Daily and forced cases keep approved gameplay.
