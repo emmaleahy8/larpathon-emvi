@@ -11,17 +11,19 @@ edits it on `main` and tells Xavi before either of you codes against it.
 | Topic | Decision |
 |---|---|
 | Who owns the truth | Code. Every archetype's logic is written and tested in advance; the AI can't change it |
-| **Archetypes** | How a case is solved: Guilty Secret, Anonymous Evidence or Cover-Up. **The AI chooses one for each Free Play case** from drafts that code has already made valid, then fills in the comic details |
-| Never the same twice running | Code leaves the last played archetype out of the drafts |
+| **Archetypes** | How a case is solved. **All six ship:** Alibi, Guilty Secret, Chain Reaction, Cover-Up, False Premise, Anonymous Evidence |
+| Who decides what | **Code picks the logic first**: incident, solution, casting, clues, lies and what each one proves. **The AI then chooses the archetype** from up to three finished drafts and writes the comic details. It never writes claims, dependencies or solutions |
+| Fairness | Every wrong Who, What and Why can be ruled out without a confession, and exactly one answer survives |
+| Never the same twice running | Code leaves the last two archetypes played out of the drafts |
 | Telling the player | Never during play. The reveal names the archetype with a one-line tip, so players get better at spotting them |
 | Open investigation | Every case has several routes to the culprit, and missing any one clue never makes it unsolvable |
-| Who lies | 2 or 3 roommates always lie. In about half of cases the fourth does too, about something unrelated |
+| Who lies | 1 to 3 roommates have something to hide, plus the fourth in about half of cases. In False Premise, one is honestly mistaken instead |
 | House secrets | Unrelated confessions are collected and shown at the reveal. They don't affect the score |
 | Secrets | The AI playing a roommate is never told a secret until the player has unlocked it, so it can't leak one. Only the separate case-writer call sees the solution |
 | Time | 19:00 to 21:00. Each question or challenge costs 10 minutes: **12 actions**. Searching and walking are free. No real-time timer |
 | At 0 actions | Questions and challenges are disabled; searching and accusing still work |
 | Failed requests | Cost nothing. Only a successful response spends an action |
-| Accusations | **One per case.** Pick who, what happened, why, and up to 3 pieces of evidence |
+| Accusations | **One per case.** Pick who, what happened, why, and up to 3 pieces of evidence. The screen always defines "who" the same way: "the person whose action finally caused it", which keeps Chain Reaction fair without giving it away |
 | Catching a lie | One mechanic: select **1 or 2** pieces of evidence (clues or quotes, including the speaker's own), then click a quote from **the roommate you are talking to**. Clicking first; drag is nice-to-have |
 | Quotes | Every factual claim becomes a quote, true or false. The UI never hints which are lies |
 | Notebook | 3 tabs: Case (with Who/What/Why grid), Clues, Chats. Always visible |
@@ -123,10 +125,10 @@ forces it and uses the approved details. Casting is still random, so the names b
 **Must have**
 - One map with House View, Room View, WASD, E to interact, door transitions
 - 15 searchable objects, 4 roommates with free-text AI chat
-- Lie-catching with the CAUGHT LYING stamp
+- Lie-catching with the CAUGHT LYING stamp, and a MISTAKEN stamp for honest errors
 - Notebook: Case grid, Clues, Chats
 - Accusation, reveal, score, "How do you handle it?" ending, play again
-- Three archetypes, two incidents, and the bonus secret; Daily Case and Free Play
+- All six archetypes, two incidents, and the bonus secret; Daily Case and Free Play
 - The AI picks the archetype and writes the details, checked by code
 - Scripted fallback, so the game is fully solvable with no AI
 
@@ -136,9 +138,8 @@ forces it and uses the approved details. Casting is still random, so the names b
 3. Kenney CC0 art replacing drawn tiles
 4. Free-text notes box in the Case tab
 5. Detective record: cases solved per archetype, and house secrets collected
-6. Alibi archetype
 
-**Out of scope:** False Premise and Chain Reaction archetypes, accounts, database, leaderboard, mobile, real-time timer, trust system, accomplices,
+**Out of scope:** AI-written puzzle logic, difficulty levels, accomplices, accounts, database, leaderboard, mobile, real-time timer, trust system,
 roommate pathfinding, voice, saving mid-case.
 
 **Faked or pre-written**
@@ -247,7 +248,8 @@ src/
   fixtures/       public-case.json  ask.json  challenge-caught.json  challenge-partial.json
                   challenge-miss.json  accuse.json
   server/         token.ts  engine.ts  validate.ts  scripted.ts  ai.ts  prompts.ts  http.ts  *.test.ts
-  content/        archetypes/index.ts  guilty-secret.ts  anonymous-evidence.ts  cover-up.ts  bonus.ts
+  content/        archetypes/index.ts  alibi.ts  guilty-secret.ts  chain-reaction.ts
+                  cover-up.ts  false-premise.ts  anonymous-evidence.ts  bonus.ts
                   incidents/index.ts  pizza.ts  <next>.ts
   components/
     shell/        GameShell.tsx  HeaderBar.tsx  PhaserStage.tsx
@@ -315,8 +317,8 @@ export const ReplySchema = z.object({
 
 Code prepares everything that must be right; the AI then chooses and decorates.
 
-1. Code makes up to **3 drafts, each with a different archetype**, leaving out the last played archetype and, where possible, the last
-   incident. Each draft already has its incident, solution, casting, times and bonus on or off.
+1. Code makes up to **3 drafts, each with a different archetype**, leaving out the last two archetypes played and, where possible,
+   the last incident. Each draft already has its incident, a solution that suits the archetype, casting, times and bonus on or off.
 2. The AI picks the draft it can make funniest and writes that draft's details, title, intro and jokes, all in one call.
 3. Code checks the details, fills the gaps and runs `validateCase`.
 
@@ -332,7 +334,7 @@ its gaps with funny details. You never change the logic.
 Rules for details:
 - Fill every slot listed for the draft you choose. Follow its brief, grammar and length exactly:
   your text is dropped into the middle of a fixed sentence.
-- Details must fit the incident, what happened and the motive given.
+- Details must fit the incident, what happened, the confession and the motive given.
 - Slots marked as proof of another slot must obviously match it.
 - Be specific and surprising. Do not reuse the examples or anything in the avoid list.
 - Never include a roommate's name, a clock time, "he" or "she", or any hint of who did it.
@@ -355,6 +357,8 @@ Draft {draftId}
 - Kind of puzzle: {archetypeName}. {archetypeLesson}
 - Incident: {incidentTitle}. {incidentIntro}
 - What really happened: {whatLabel}. Motive: {whyLabel}.
+- The culprit will confess: "{confession}"
+- Found at the scene: "{whatProof}"
 - Culprit's personality: {culpritPersona}
 - Liar's personality: {liarPersona}
 - Helper's personality: {helperPersona}
@@ -369,7 +373,8 @@ Choose the draft you can make funniest, then write:
 - details: one entry for every slot of that draft.
 - title: a funny case title, at most 6 words.
 - intro: the same facts as its incident intro, retold as a noir detective would, at most
-  45 words. Keep every time and item exactly as given.
+  45 words. Keep every time and item exactly as given. State only what was seen, never
+  a guess about what happened.
 - objectNotes: one entry for each of these object ids, at most 18 words each: {objectIds}
 - roomNotes: one entry for each of these room ids, at most 14 words each: {roomIds}
 ```
@@ -456,12 +461,14 @@ Same system prompt, built from the **new** stage, with rule 8 replaced by `8. mo
 Prompt:
 
 ```
-The player just proved you lied. You had said: "{lieQuote}"
+The player just proved you {lied | were wrong}. You had said: "{lieQuote}"
 They showed you: {evidence, each as "text", joined with " and "}
 
-React to being caught: a short, funny crack in your composure, then state fact [{leadClaimId}].
+React: a short, funny crack in your composure, then state fact [{leadClaimId}].
 At most 45 words.
 ```
+
+Use "were wrong" when the claim is `mistaken`.
 
 The server always adds `leadClaimId`, and appends its quote if the model left the id out.
 
@@ -490,7 +497,7 @@ export type ObjectId =
   | "sofa" | "shared_tablet"
   | "fridge" | "sink" | "kitchen_bin";
 
-export type ArchetypeId = "guilty_secret" | "anonymous_evidence" | "cover_up";
+export type ArchetypeId = "alibi" | "guilty_secret" | "chain_reaction" | "cover_up" | "false_premise" | "anonymous_evidence";
 /** File name in src/content/incidents, e.g. "pizza". */
 export type IncidentId = string;
 
@@ -637,6 +644,8 @@ export interface ChallengeResponse {
   token: string;
   /** "partial": right evidence, but it needs a second piece. */
   result: "caught" | "partial" | "no_match";
+  /** Which stamp to show. Null unless caught. */
+  stamp: "lying" | "mistaken" | null;
   reply: Reply;
   actionsLeft: number;
 }
@@ -671,6 +680,8 @@ export interface Claim {
   brokenBy: EvidenceRef[][] | null;
   /** True for a confession to something unrelated to the case. */
   isSecret: boolean;
+  /** An honest mistake, not a lie. Breaks the same way; the stamp says MISTAKEN. */
+  mistaken: boolean;
 }
 
 export interface Stage {
@@ -731,7 +742,7 @@ export type Casting = Record<Role, RoommateId>;
 export type ObjectRef =
   | ObjectId
   | { role: Role; slot: "a" | "b" }
-  | { incident: "scene" | "hidden" };
+  | { incident: "scene" | "hidden" | "trace" };
 
 /** A gap the AI fills with a comic detail. Used as {{d.id}}. */
 export interface SlotSpec {
@@ -744,20 +755,29 @@ export interface SlotSpec {
 /** One value per slot. */
 export type DetailSet = Record<string, string>;
 
-export interface TemplateClue {
+/** What a clue or true quote establishes. Used by the uniqueness test, never sent anywhere. */
+export interface Establishes {
+  /** Roles this shows could not have done it. */
+  rulesOut?: ("helper" | "liar" | "witness")[];
+  /** Rules out every other What or Why option. */
+  proves?: ("what" | "why")[];
+}
+
+export interface TemplateClue extends Establishes {
   id: string;
   object: ObjectRef;
   title: string;
   text: string;
 }
 
-export interface TemplateClaim {
+export interface TemplateClaim extends Establishes {
   id: string;
   role: Role;
   quote: string;
   /** Clue ids start with k_, claim ids with c_. */
   brokenBy: string[][] | null;
   isSecret?: true;
+  mistaken?: true;
 }
 
 /** HOW a case is solved. Knows nothing about pizza. */
@@ -794,14 +814,35 @@ export interface IncidentTemplate {
   id: IncidentId;
   title: string;
   intro: string;
-  /** Used as {{i.key}}. Must include item, place and slip. */
-  vars: { item: string; place: string; slip: string };
+  /** Used as {{i.key}}. Values may contain role names and times. */
+  vars: {
+    item: string;
+    place: string;
+    /** Guilty Secret: a detail only the culprit would know, and the text that confirms it. */
+    slip: string;
+    slip_proof: string;
+    /** False Premise: the wrong accusation, what clears the liar, and the liar's admission. */
+    premise_quote: string;
+    premise_explained: string;
+    premise_secret: string;
+  };
   /** A word from the slip that must never appear in an intro. */
   slipKeyword: string;
-  objects: { scene: ObjectId; hidden: ObjectId };
+  /** The What option everyone assumes at first. False Premise solutions must differ from it. */
+  premise: string;
+  objects: { scene: ObjectId; hidden: ObjectId; trace: ObjectId };
   whatOptions: Option[];
   whyOptions: Option[];
-  solutions: { what: string; why: string; confession: string }[];
+  solutions: {
+    what: string;
+    why: string;
+    archetypes: ArchetypeId[];
+    confession: string;
+    /** Physical evidence that fits only this What. */
+    what_proof: string;
+    /** Physical evidence that fits only this Why. Never names anyone. */
+    why_proof: string;
+  }[];
   outcomes: Record<HandleChoice, string>;
   /** Human-approved details. Missing key means the pair is not playable. */
   approved: Partial<Record<ArchetypeId, ApprovedDetails[]>>;
@@ -829,7 +870,7 @@ const evidenceRef = z.discriminatedUnion("kind", [
 ]);
 
 const caseType = z.object({
-  archetypeId: z.enum(["guilty_secret", "anonymous_evidence", "cover_up"]),
+  archetypeId: z.enum(["alibi", "guilty_secret", "chain_reaction", "cover_up", "false_premise", "anonymous_evidence"]),
   incidentId: id,
 });
 
@@ -885,7 +926,7 @@ All are Node runtime with `maxDuration = 30`. Every error is an `ApiError`.
 
 | Result | When | Effect |
 |---|---|---|
-| `caught` | Any list is fully contained in what was submitted | Stage goes up by 1, `asked` resets to 0, the claim is broken, `leadClaimId` is revealed |
+| `caught` | Any list is fully contained in what was submitted | `stamp` is `mistaken` if the claim is, otherwise `lying`. Stage goes up by 1, `asked` resets to 0, the claim is broken, `leadClaimId` is revealed |
 | `partial` | Not caught, but a submitted item is in one of the lists | Scripted: "That's half a point. Where's the other half?" |
 | `no_match` | Anything else, including challenging a true claim | Scripted deflection |
 
@@ -1070,6 +1111,8 @@ export interface GameState {
   selectedEvidence: EvidenceRef[];
   /** Goes up by 1 on each caught lie. Drives the stamp and sound. */
   caughtCount: number;
+  /** Which stamp to show for the latest catch. */
+  lastStamp: "lying" | "mistaken" | null;
   /** Goes up by 1 on each partial or failed challenge. */
   missCount: number;
 
@@ -1134,10 +1177,11 @@ Component contract. These names and props are fixed; E1 creates stubs for all of
 
 A case is an **archetype** (how it's solved) plus an **incident** (what happened) plus **details** (the jokes that fill the gaps).
 Archetypes never mention pizza, and incidents never mention who lies. That's what lets them mix.
+**Work backwards:** fix the solution, then what proves it, then who hides it, and write the jokes last.
 
 | File | Holds | Count for the MVP |
 |---|---|---|
-| `src/content/archetypes/*.ts` | `ArchetypeTemplate`: clues, claims, lies, routes, slots | 3, written below |
+| `src/content/archetypes/*.ts` | `ArchetypeTemplate`: clues, claims, lies, what each proves, slots | 6, written below |
 | `src/content/archetypes/bonus.ts` | `BonusSecret`: an unrelated secret for the witness | 1, written below |
 | `src/content/incidents/*.ts` | `IncidentTemplate`: item, place, options, solutions, approved details | 2, then a third |
 
@@ -1150,41 +1194,53 @@ Each folder has an `index.ts` that exports a list.
 | `{{culprit}}`, `{{helper}}`, `{{liar}}`, `{{witness}}` | That roommate's name |
 | `{{t.key}}` | A clock time: the case's start time plus `times.key` minutes |
 | `{{i.key}}` | The incident's `vars.key` |
+| `{{s.confession}}`, `{{s.what_proof}}`, `{{s.why_proof}}` | Text from the chosen solution |
 | `{{d.key}}` | A comic detail: written by AI, or from an approved set |
-| `{{s.confession}}` | The chosen solution's confession |
 
 Code picks a start time from 16:30 to 17:45 in 5-minute steps. After filling, code capitalises the first letter of each sentence.
 
-**The matching rule.** When two pieces of evidence have to match, both use **the same slot**. For example, `{{d.habit}}` appears in the
-app entry and in the witness's quote, so the AI can't write details that fail to connect.
+**The matching rule.** When two pieces of evidence have to match, both use **the same slot**. For example, `{{d.belonging}}` appears in the
+mark, the object and the quotes about its owner, so the AI can't write details that fail to connect.
 
-**The three archetypes**
+**The logic vocabulary.** The engine understands three relationships. Use the rest of your list (supports, causes, precedes and so on) when writing.
 
-| | Guilty Secret | Anonymous Evidence | Cover-Up |
-|---|---|---|---|
-| How you must think | Which lie matters? | What is this record, and whose? | Who hid it, and who did it? |
-| Liar | Hiding a hobby | Hiding a hobby | Hiding why they were there |
-| Helper | Hiding a petty offence | Promised to stay quiet | Hid the evidence |
-| Witness | Truthful | Truthful, was out | Truthful, was out |
-| Lies in the way | 3 | 4 | 3 |
-| Ways to break the culprit's first lie | 4 | 3 | 4 |
-| Shortest possible route (actions) | 3 | 4 | 3 |
-| Signature deduction | The culprit lets slip a detail they shouldn't know | Two or three clues combined | A mark matched to an object, and the object to an owner |
+| Relationship | In the data |
+|---|---|
+| Contradicts | `brokenBy`: a list of alternatives (**or**), each needing all its items (**and**) |
+| Rules out | `rulesOut` for people, `proves` for What and Why (**not**) |
+| Unlocks | Breaking a lie moves that roommate to their next stage, which has new claims |
 
-The witness gets the bonus secret in about half of all cases, so the player never knows how many people are lying.
-Alibi, False Premise and Chain Reaction are the expansion plan. False Premise and Chain Reaction would need new accusation options.
+**The six archetypes**
+
+| Order | Archetype | The question | Culprit | Helper | Liar | Witness | Shortest route (actions) |
+|---|---|---|---|---|---|---|---|
+| 1 | Alibi | Who had the opportunity? | False alibi | Cleared, was out | Home, hiding a hobby | Cleared, was out | 5 |
+| 2 | Guilty Secret | Which lie matters? | Guilty secret | Red herring | Red herring | Truthful | 3 |
+| 3 | Chain Reaction | In what order? | Final trigger | Unwitting, first | Unwitting, second | Saw the order | 5 |
+| 4 | Cover-Up | Who did it, and who hid it? | Did it | Hid it | Red herring | Cleared, was out | 3 |
+| 5 | False Premise | Did it happen as it seems? | Did something else | Honestly mistaken | Red herring | Cleared, was out | 3 |
+| 6 | Anonymous Evidence | Whose is this record? | Fits every fact | Fits one fact | Fits the other fact | Fits neither | 3 |
+
+**Anonymous Evidence** is an intersection. The app's members are culprit and helper; the people at home were culprit and liar. Only the culprit is on
+both lists. Each list can be learned from a clue **or** a roommate, so missing one doesn't end the case.
+
+**False Premise** needs no new accusation options. "What happened" is where the player corrects the obvious explanation, and "who" is
+whoever really caused it.
+
+The witness gets the bonus secret in about half of all cases, so the player never knows how many people are hiding something.
 
 **What Xavi writes for each incident**
 
 | Item | How many |
 |---|---|
-| Title, intro (uses `{{t.start}}` and `{{t.end}}`), item, place | 1 each |
-| `slip`: a true detail only the culprit would know, plus its `slipKeyword` | 1 |
-| Objects: `scene` and `hidden` | 2. Not in a bedroom, and not the shared tablet or bathroom cabinet |
+| Title, intro (uses `{{t.start}}` and `{{t.end}}`, states only what was seen), item, place | 1 each |
+| `slip`, `slip_proof` and `slipKeyword`, for Guilty Secret | 1 each |
+| `premise` and the three `premise_` texts, for False Premise | 1 each |
+| Objects: `scene`, `hidden` and `trace` | 3 different ones, chosen from sofa, laundry basket, fridge, sink and kitchen bin |
 | What options, why options | 4 and 4 |
-| Solutions: a what, a why and a confession that fit together | 2 or 3 |
+| Solutions, each with a confession, `what_proof`, `why_proof` and the archetypes it suits | 3 or 4, together covering all six |
 | Handling outcomes | 3 |
-| Approved details for each archetype it works with | 2 sets each |
+| Approved details | At least 1 set per archetype |
 
 Draft approved details with Claude Code from the slot briefs, then edit them by hand and run `npm test`. They must work whoever is cast, so no names and no
 "he" or "she".
@@ -1192,17 +1248,89 @@ Draft approved details with Claude Code from the slot briefs, then edit them by 
 **Rules** (checked by `validate.ts` for every archetype × incident × approved set × 24 castings × bonus on and off)
 1. Every placeholder resolves, and ids are unique within the case.
 2. No two clues share an object, and no clue names the culprit.
-3. There are 3 to 5 lies. Each non-final stage has exactly one; a final stage has none.
-4. **No single clue breaks a lie told by the culprit.** It takes a quote, or two items together.
-5. **The culprit's first lie has at least 3 breaking lists, and at least 2 that share nothing.**
-6. **The case is still solvable if the player misses any one clue.**
-7. The shortest route to a confession takes 3 to 9 actions using scripted replies, so nobody can skip the roommates.
-8. `solutions` use ids from the options. Each proof has at most 3 items and each breaking list at most 2.
-9. A stage after the first has a `leadClaimId` (in its `claimIds`) and a `breakLine`.
+3. There are 2 to 5 breakable claims. Each non-final stage has exactly one; a final stage has none.
+4. **Contradiction:** no single clue breaks a lie told by the culprit. The culprit's first lie has at least 3 breaking lists, and at least 2 share nothing.
+5. **Uniqueness:** without using the confession, reachable evidence rules out all three innocent roommates and proves the What and the Why. Exactly one answer survives.
+6. **No shortcuts:** apart from the confession, no single item rules out all three innocent roommates. Claims that can be broken never rule anything out.
+7. **Forgiving:** the case is still solvable if the player misses any one clue.
+8. **Searching matters:** with no clues at all, the confession can't be reached.
+9. **Talking matters:** the shortest route to a confession takes 3 to 9 actions using scripted replies.
+10. `solutions` use ids from the options and suit the archetype. A False Premise solution's What differs from `premise`. Each proof has at most 3 items and each breaking list at most 2.
+11. A stage after the first has a `leadClaimId` (in its `claimIds`) and a `breakLine`.
 
-Check these by eye: a stance never mentions a later stage, and the evidence really does mean what the lie-break says it means.
+Check these by eye, because code can't: a stance never mentions a later stage, roommates only state things they could know, each `what_proof` and `why_proof` fits only its
+own option, and the evidence really does mean what the lie-break says it means.
 
-**Archetype 1: The Guilty Secret**
+**Archetype 1: The Alibi**
+
+```ts
+// file: src/content/archetypes/alibi.ts
+import type { ArchetypeTemplate } from "@/lib/types";
+
+/** Everyone says where they were. Who could actually have done it? */
+export const alibi: ArchetypeTemplate = {
+  id: "alibi",
+  name: "The Alibi",
+  lesson: "Work out who was home before you work out who is guilty.",
+  times: { start: 0, act: 25, end: 60 },
+  slots: [
+    { id: "outing", brief: "What the helper and witness did together while out. Finishes 'We were...', starts with an -ing verb.", example: "losing a pub quiz about cheese", maxChars: 80 },
+    { id: "outing_proof", brief: "Proof of that same outing for two people. Noun phrase with 'a' or 'an'.", example: "a score sheet for two, ranked last, in Gouda We Trust", maxChars: 80 },
+    { id: "fake_outing", brief: "Where the culprit falsely claims to have been. Finishes 'I was out...', starts with an -ing verb.", example: "jogging, competitively, against a stranger", maxChars: 80 },
+    { id: "secret", brief: "The liar's harmless, embarrassing private hobby. Finishes 'I was...', starts with an -ing verb.", example: "rehearsing a wedding speech for a wedding I'm not invited to", maxChars: 90 },
+    { id: "secret_object", brief: "Physical proof of that same hobby. Noun phrase with 'a' or 'an'.", example: "a set of cue cards titled 'To the Happy Couple'", maxChars: 80 },
+    { id: "dropped", brief: "A distinctive object the culprit owns and left at the scene. Noun phrase with 'a' or 'an'.", example: "a neon sweatband that says CHAMPION", maxChars: 60 },
+    { id: "motive", brief: "The culprit explains why, in the first person. One or two sentences that match the given motive.", example: "I honestly thought it was mine. I feel terrible. Mostly.", maxChars: 140 },
+  ],
+  clues: [
+    { id: "k_what", object: { incident: "scene" }, title: "The scene", text: "{{s.what_proof}} It happened at {{t.act}}. Left beside it: {{d.dropped}}.", proves: ["what"] },
+    { id: "k_why", object: { incident: "trace" }, title: "Another detail", text: "{{s.why_proof}}", proves: ["why"] },
+    { id: "k_door", object: "shared_tablet", title: "Front door log", text: "The door app shows exactly two people going out at {{t.start}} and the same two coming back at {{t.end}}. No names." },
+    { id: "k_outing", object: { role: "helper", slot: "a" }, title: "Proof of an outing", text: "You find {{d.outing_proof}}. Names: {{helper}} and {{witness}}. From {{t.start}} until {{t.end}}.", rulesOut: ["helper", "witness"] },
+    { id: "k_secret", object: { role: "liar", slot: "a" }, title: "Private hobby", text: "You find {{d.secret_object}}. It logs a session at home, right through {{t.act}} today, signed by {{liar}}.", rulesOut: ["liar"] },
+  ],
+  claims: [
+    { id: "c_wit_out", role: "witness", quote: "{{helper}} and I went out at {{t.start}} and got back at {{t.end}}. We were {{d.outing}}.", brokenBy: null, rulesOut: ["helper"] },
+    { id: "c_wit_owner", role: "witness", quote: "That sounds like {{culprit}}'s. {{culprit}} had {{d.dropped}} when we left.", brokenBy: null },
+    { id: "c_help_out", role: "helper", quote: "I was out with {{witness}} from {{t.start}} until {{t.end}}. Please don't ask how it went.", brokenBy: null, rulesOut: ["witness"] },
+    { id: "c_help_two", role: "helper", quote: "Only the two of us went. Nobody else wanted to come, and now I see why.", brokenBy: null },
+    { id: "c_liar_lie", role: "liar", quote: "I was out all evening. I only got back at {{t.end}}.", brokenBy: [["k_secret"], ["k_door", "c_wit_out"], ["k_door", "c_help_out"], ["k_door", "k_outing"]] },
+    { id: "c_liar_secret", role: "liar", quote: "Fine, I was home. I was {{d.secret}}. I didn't want anyone to know.", brokenBy: null, isSecret: true },
+    { id: "c_liar_heard", role: "liar", quote: "I wasn't alone. I heard {{culprit}} humming in the hallway at {{t.act}}.", brokenBy: null },
+    { id: "c_liar_steps", role: "liar", quote: "Then the humming went into the {{i.place}}, and stopped.", brokenBy: null },
+    { id: "c_cul_lie1", role: "culprit", quote: "I was out from {{t.start}} until {{t.end}}, {{d.fake_outing}}.", brokenBy: [["c_liar_heard"], ["k_door", "c_wit_out"], ["k_door", "c_help_out"], ["k_door", "k_outing"]] },
+    { id: "c_cul_lie2", role: "culprit", quote: "Fine, I was home. But I never set foot in the {{i.place}}.", brokenBy: [["k_what", "c_wit_owner"], ["c_liar_steps"]] },
+    { id: "c_cul_confess", role: "culprit", quote: "{{s.confession}}", brokenBy: null, rulesOut: ["helper", "liar", "witness"], proves: ["what"] },
+    { id: "c_cul_why", role: "culprit", quote: "{{d.motive}}", brokenBy: null, proves: ["why"] },
+  ],
+  stages: {
+    witness: [
+      { stance: "You were out with a roommate for the whole incident. It was a bad evening and you enjoy describing it.", claimIds: ["c_wit_out", "c_wit_owner"], lieId: null, leadClaimId: null, breakLine: null },
+    ],
+    helper: [
+      { stance: "You were out with a roommate for the whole incident. You are embarrassed by how badly the outing went, but it is all true.", claimIds: ["c_help_out", "c_help_two"], lieId: null, leadClaimId: null, breakLine: null },
+    ],
+    liar: [
+      { stance: "You claim you were out all evening. Really you are hiding something embarrassing. It is not the incident. You are vague about where you went.", claimIds: ["c_liar_lie"], lieId: "c_liar_lie", leadClaimId: null, breakLine: null },
+      { stance: "You have admitted you were home with your embarrassing hobby. You are mortified and keen to talk about what you heard instead.", claimIds: ["c_liar_secret", "c_liar_heard", "c_liar_steps"], lieId: null, leadClaimId: "c_liar_secret", breakLine: "I'd like to withdraw my previous evening." },
+    ],
+    culprit: [
+      { stance: "You claim you were out for the whole incident. You add too much detail about your outing.", claimIds: ["c_cul_lie1"], lieId: "c_cul_lie1", leadClaimId: null, breakLine: null },
+      { stance: "You have admitted you were home, but insist you never went into the room where it happened. You are irritated.", claimIds: ["c_cul_lie2"], lieId: "c_cul_lie2", leadClaimId: "c_cul_lie2", breakLine: "All right. The outing was more of an intention." },
+      { stance: "You have confessed. You are dramatic, ashamed and willing to explain why if asked.", claimIds: ["c_cul_confess", "c_cul_why"], lieId: null, leadClaimId: "c_cul_confess", breakLine: "Never trust an alibi with cardio in it." },
+    ],
+  },
+  proofs: [["k_door", "c_wit_out", "k_secret"], ["k_door", "c_help_out", "k_secret"], ["k_outing", "k_secret"], ["k_what", "c_wit_owner"], ["c_liar_steps"], ["c_cul_confess"]],
+  summary: "It was {{culprit}}, at {{t.act}}. {{helper}} and {{witness}} were out together. {{liar}} was home, but busy with something embarrassing.",
+  timeline: [
+    { time: "{{t.start}}", text: "{{helper}} and {{witness}} go out." },
+    { time: "{{t.act}}", text: "{{culprit}} does it. {{liar}} hears humming." },
+    { time: "{{t.end}}", text: "The others come home. Four alibis begin." },
+  ],
+};
+```
+
+**Archetype 2: The Guilty Secret**
 
 ```ts
 // file: src/content/archetypes/guilty-secret.ts
@@ -1215,32 +1343,34 @@ export const guiltySecret: ArchetypeTemplate = {
   lesson: "Everyone lies. Ask which lie the evidence actually needs.",
   times: { start: 0, act: 25, end: 60 },
   slots: [
-    { id: "dropped", brief: "A distinctive object the culprit owns and dropped at the scene. Noun phrase with 'a' or 'an'.", example: "a neon sweatband that says CHAMPION", maxChars: 60 },
+    { id: "dropped", brief: "A distinctive object the culprit owns and left at the scene. Noun phrase with 'a' or 'an'.", example: "a neon sweatband that says CHAMPION", maxChars: 60 },
     { id: "secret", brief: "The liar's harmless, embarrassing private hobby. Finishes 'I was...', starts with an -ing verb.", example: "rehearsing a wedding speech for a wedding I'm not invited to", maxChars: 90 },
     { id: "secret_object", brief: "Physical proof of that same hobby. Noun phrase with 'a' or 'an'.", example: "a set of cue cards titled 'To the Happy Couple'", maxChars: 80 },
     { id: "offence", brief: "The helper's petty household offence, unrelated to the incident. Finishes 'I've been...', starts with an -ing verb.", example: "adding 17p to everyone's share of the shopping", maxChars: 90 },
-    { id: "offence_object", brief: "Physical proof of that same offence. Noun phrase with 'a' or 'an'.", example: "a spreadsheet titled 'Rounding (Mine)'", maxChars: 80 },
-    { id: "motive", brief: "The culprit explains why, in the first person. One or two sentences that match the given motive.", example: "There was no name on it. I honestly thought it was mine.", maxChars: 140 },
+    { id: "offence_object", brief: "Written proof of that same offence. Noun phrase with 'a' or 'an'.", example: "a spreadsheet titled 'Rounding (Mine)'", maxChars: 80 },
+    { id: "motive", brief: "The culprit explains why, in the first person. One or two sentences that match the given motive.", example: "I honestly thought it was mine. I feel terrible. Mostly.", maxChars: 140 },
   ],
   clues: [
-    { id: "k_log", object: { incident: "scene" }, title: "Motion sensor log", text: "The landlord's sensor for the {{i.place}} shows one visit: in at {{t.act}}, out eight minutes later." },
-    { id: "k_dropped", object: { incident: "hidden" }, title: "Something dropped", text: "Lying here, clearly dropped in a hurry: {{d.dropped}}." },
-    { id: "k_secret", object: { role: "liar", slot: "a" }, title: "Private hobby", text: "You find {{d.secret_object}}. A note on it says: 'Practice, {{t.act}} today, do NOT sleep in.'" },
-    { id: "k_offence", object: { role: "helper", slot: "a" }, title: "Household offence", text: "You find {{d.offence_object}}. It has {{helper}}'s handwriting all over it." },
+    { id: "k_what", object: { incident: "scene" }, title: "The scene", text: "{{s.what_proof}} {{i.slip_proof}}", proves: ["what"] },
+    { id: "k_why", object: { incident: "trace" }, title: "Another detail", text: "{{s.why_proof}}", proves: ["why"] },
+    { id: "k_dropped", object: { incident: "hidden" }, title: "Something dropped", text: "Dropped in a hurry on the way out of the {{i.place}}: {{d.dropped}}." },
+    { id: "k_secret", object: { role: "liar", slot: "a" }, title: "Private hobby", text: "You find {{d.secret_object}}. It logs a session at home, right through {{t.act}} today, signed by {{liar}}.", rulesOut: ["liar"] },
+    { id: "k_offence", object: { role: "helper", slot: "a" }, title: "Household offence", text: "You find {{d.offence_object}}, in {{helper}}'s handwriting. It was being updated, at length, at {{t.act}} today.", rulesOut: ["helper"] },
   ],
   claims: [
-    { id: "c_liar_lie", role: "liar", quote: "I was asleep from {{t.start}} until {{t.end}}. I saw nothing and heard nothing.", brokenBy: [["k_secret"], ["c_wit_noise"]] },
+    { id: "c_liar_lie", role: "liar", quote: "I was asleep from {{t.start}} until {{t.end}}. I saw nothing and heard nothing.", brokenBy: [["k_secret"]] },
     { id: "c_liar_secret", role: "liar", quote: "Fine, I was awake. I was {{d.secret}}. That's all it was.", brokenBy: null, isSecret: true },
-    { id: "c_liar_heard", role: "liar", quote: "I did hear {{culprit}} heading for the {{i.place}} at about {{t.act}}.", brokenBy: null },
+    { id: "c_liar_heard", role: "liar", quote: "I did hear {{culprit}} go into the {{i.place}} at about {{t.act}}.", brokenBy: null },
     { id: "c_help_lie", role: "helper", quote: "I have nothing to hide. I have never done anything wrong in this house.", brokenBy: [["k_offence"]] },
     { id: "c_help_secret", role: "helper", quote: "All right. I've been {{d.offence}}. It has nothing to do with {{i.item}}.", brokenBy: null, isSecret: true },
-    { id: "c_help_saw", role: "helper", quote: "I passed {{culprit}} coming out of the {{i.place}} just after {{t.act}}, looking shifty.", brokenBy: null },
+    { id: "c_help_saw", role: "helper", quote: "I saw {{culprit}} coming out of the {{i.place}} just after {{t.act}}, looking shifty.", brokenBy: null },
+    { id: "c_help_phone", role: "helper", quote: "{{witness}} was on the phone next to me the whole time. Loudly.", brokenBy: null, rulesOut: ["witness"] },
     { id: "c_wit_owner", role: "witness", quote: "{{culprit}} had {{d.dropped}} earlier today. It's hard to miss.", brokenBy: null },
-    { id: "c_wit_noise", role: "witness", quote: "{{liar}} wasn't asleep. I could hear talking through the wall at {{t.act}}.", brokenBy: null },
-    { id: "c_cul_lie", role: "culprit", quote: "I never left my room this evening. All I know about {{i.item}} is what you've told me.", brokenBy: [["c_liar_heard"], ["c_help_saw"], ["k_dropped", "c_wit_owner"], ["c_cul_slip"]] },
+    { id: "c_wit_awake", role: "witness", quote: "I was on the phone in the living room for the whole thing. Nobody has asked who won the argument.", brokenBy: null },
+    { id: "c_cul_lie", role: "culprit", quote: "I never left my room this evening. All I know about {{i.item}} is what you've told me.", brokenBy: [["c_liar_heard"], ["c_help_saw"], ["k_dropped", "c_wit_owner"], ["c_cul_slip", "k_what"]] },
     { id: "c_cul_slip", role: "culprit", quote: "{{i.slip}}", brokenBy: null },
-    { id: "c_cul_confess", role: "culprit", quote: "{{s.confession}}", brokenBy: null },
-    { id: "c_cul_why", role: "culprit", quote: "{{d.motive}}", brokenBy: null },
+    { id: "c_cul_confess", role: "culprit", quote: "{{s.confession}}", brokenBy: null, rulesOut: ["helper", "liar", "witness"], proves: ["what"] },
+    { id: "c_cul_why", role: "culprit", quote: "{{d.motive}}", brokenBy: null, proves: ["why"] },
   ],
   stages: {
     liar: [
@@ -1249,99 +1379,100 @@ export const guiltySecret: ArchetypeTemplate = {
     ],
     helper: [
       { stance: "You claim to be a perfect roommate. You are hiding a petty household offence and are far too keen to seem innocent.", claimIds: ["c_help_lie"], lieId: "c_help_lie", leadClaimId: null, breakLine: null },
-      { stance: "Your petty offence is out. You insist it is unrelated and want to prove you are useful by saying what you saw.", claimIds: ["c_help_secret", "c_help_saw"], lieId: null, leadClaimId: "c_help_secret", breakLine: "That is taken completely out of context." },
+      { stance: "Your petty offence is out. You insist it is unrelated and want to prove you are useful by saying what you saw.", claimIds: ["c_help_secret", "c_help_saw", "c_help_phone"], lieId: null, leadClaimId: "c_help_secret", breakLine: "That is taken completely out of context." },
     ],
     witness: [
-      { stance: "You have nothing to do with the incident. You notice everything and enjoy being asked about the others.", claimIds: ["c_wit_owner", "c_wit_noise"], lieId: null, leadClaimId: null, breakLine: null },
+      { stance: "You were on a long phone call and had nothing to do with the incident. You notice everything and enjoy being asked about the others.", claimIds: ["c_wit_owner", "c_wit_awake"], lieId: null, leadClaimId: null, breakLine: null },
     ],
     culprit: [
       { stance: "You insist you never left your room and know nothing beyond what the player tells you. You are a little too calm.", claimIds: ["c_cul_lie"], lieId: "c_cul_lie", leadClaimId: null, breakLine: null, slipId: "c_cul_slip" },
       { stance: "You have confessed. You are dramatic, ashamed and willing to explain why if asked.", claimIds: ["c_cul_confess", "c_cul_why"], lieId: null, leadClaimId: "c_cul_confess", breakLine: "I'd like it noted that I nearly got away with it." },
     ],
   },
-  proofs: [["k_dropped", "c_wit_owner"], ["k_log", "c_liar_heard"], ["k_log", "c_help_saw"], ["c_cul_confess"]],
+  proofs: [["k_dropped", "c_wit_owner"], ["c_liar_heard"], ["c_help_saw"], ["c_cul_slip", "k_what"], ["c_cul_confess"]],
   summary: "It was {{culprit}}, at {{t.act}}. {{liar}} and {{helper}} were both lying, but only about their own embarrassing secrets.",
   timeline: [
     { time: "{{t.start}}", text: "Everything is still fine." },
     { time: "{{t.act}}", text: "{{culprit}} strikes in the {{i.place}}, and leaves something behind." },
-    { time: "{{t.act}}", text: "{{liar}} is awake, busy with a private hobby." },
+    { time: "{{t.act}}", text: "{{liar}} and {{helper}} are each busy with something they'd rather not discuss." },
     { time: "{{t.end}}", text: "You find out. Everybody has an excuse." },
   ],
 };
 ```
 
-**Archetype 2: The Anonymous Evidence**
+**Archetype 3: The Chain Reaction**
 
 ```ts
-// file: src/content/archetypes/anonymous-evidence.ts
+// file: src/content/archetypes/chain-reaction.ts
 import type { ArchetypeTemplate } from "@/lib/types";
 
-/** A record with no name on it. What does it describe, and whose is it? */
-export const anonymousEvidence: ArchetypeTemplate = {
-  id: "anonymous_evidence",
-  name: "The Anonymous Evidence",
-  lesson: "A clue with no name proves nothing until you tie it to the act and to a person.",
-  times: { start: 0, act: 25, after: 35, end: 60 },
+/** Three people touched it. Only the last one ruined it. */
+export const chainReaction: ArchetypeTemplate = {
+  id: "chain_reaction",
+  name: "The Chain Reaction",
+  lesson: "Put the events in order. The last push matters more than the first.",
+  times: { start: 0, a: 10, b: 20, call: 25, act: 35, end: 60 },
   slots: [
-    { id: "record", brief: "What an unnamed person typed into an app on the shared tablet just after the incident. Suspicious, not a confession.", example: "Cheat meal. Tell nobody.", maxChars: 80 },
-    { id: "mark", brief: "One odd, specific detail that ties that entry to the incident. Noun phrase, no 'a' or 'the'.", example: "exactly 1,100 calories", maxChars: 50 },
-    { id: "habit", brief: "The culprit's odd obsession, also visible on the profile. Noun phrase, no 'a' or 'the'.", example: "triple-strength banana whey", maxChars: 50 },
-    { id: "remains", brief: "What is left at the scene, matching what happened. Noun phrase with 'a' or 'an'.", example: "a scrap of pizza packaging", maxChars: 80 },
-    { id: "secret", brief: "The liar's harmless, embarrassing private hobby. Finishes 'I was...', starts with an -ing verb.", example: "attending an online flirting seminar", maxChars: 90 },
-    { id: "secret_object", brief: "Physical proof of that same hobby. Noun phrase with 'a' or 'an'.", example: "a certificate for 'Eye Contact, Level 1'", maxChars: 80 },
-    { id: "motive", brief: "The culprit explains why, in the first person. One or two sentences that match the given motive.", example: "I saw your name on it. I was starving. I'm not proud.", maxChars: 140 },
+    { id: "step_a", brief: "The helper's innocent first action that set things up. Finishes 'I...', starts with a past-tense verb.", example: "moved it to make room for eleven yoghurts", maxChars: 90 },
+    { id: "trace_a", brief: "Something left behind by that first action. Noun phrase with 'a' or 'an'.", example: "a receipt for eleven yoghurts", maxChars: 80 },
+    { id: "step_b", brief: "The liar's innocent second action that made things worse. Finishes 'I...', starts with a past-tense verb.", example: "balanced a wok on top of it", maxChars: 90 },
+    { id: "trace_b", brief: "Something left behind by that second action. Noun phrase with 'a' or 'an'.", example: "a wok with a sticky note saying 'temporary'", maxChars: 80 },
+    { id: "dropped", brief: "A distinctive object the culprit owns and left at the scene. Noun phrase with 'a' or 'an'.", example: "a neon sweatband that says CHAMPION", maxChars: 60 },
+    { id: "motive", brief: "The culprit explains why, in the first person. One or two sentences that match the given motive.", example: "I honestly thought it was mine. I feel terrible. Mostly.", maxChars: 140 },
   ],
   clues: [
-    { id: "k_record", object: "shared_tablet", title: "Unnamed app entry", text: "An app left open, no name on the profile. At {{t.act}}: '{{d.record}} ({{d.mark}})'. The older entries are all about {{d.habit}}." },
-    { id: "k_match", object: { incident: "scene" }, title: "What's left", text: "You find {{d.remains}}. One detail stands out: {{d.mark}}." },
-    { id: "k_rota", object: { role: "helper", slot: "a" }, title: "Tablet rota", text: "A sign-out sheet for the shared tablet, kept by {{helper}}. Today's borrower has been scribbled out." },
-    { id: "k_secret", object: { role: "liar", slot: "a" }, title: "Private hobby", text: "You find {{d.secret_object}}. It's dated today, {{t.after}}." },
-    { id: "k_alibi", object: { role: "witness", slot: "b" }, title: "Bus ticket", text: "{{witness}}'s bus ticket. Out at {{t.start}}, back at {{t.end}}." },
+    { id: "k_what", object: { incident: "scene" }, title: "The scene", text: "{{s.what_proof}} Right in the middle of it: {{d.dropped}}.", proves: ["what"] },
+    { id: "k_why", object: { incident: "trace" }, title: "Another detail", text: "{{s.why_proof}}", proves: ["why"] },
+    { id: "k_trace_a", object: { incident: "hidden" }, title: "First trace", text: "You find {{d.trace_a}}. {{helper}}'s name is on it." },
+    { id: "k_trace_b", object: { role: "liar", slot: "a" }, title: "Second trace", text: "You find {{d.trace_b}}. It was in the {{i.place}} this morning." },
+    { id: "k_order", object: "shared_tablet", title: "Motion sensor", text: "Three visits to the {{i.place}}: {{t.a}}, {{t.b}} and {{t.act}}. A loud noise is logged during one of them. The log doesn't say which." },
+    { id: "k_call", object: { role: "witness", slot: "b" }, title: "Video call", text: "A recorded video call. {{witness}} is on camera in the hallway from {{t.call}} until {{t.end}}, complaining.", rulesOut: ["witness"] },
   ],
   claims: [
-    { id: "c_help_lie", role: "helper", quote: "Nobody has borrowed the tablet today. I'd know, I run the rota.", brokenBy: [["k_rota"], ["c_liar_saw"]] },
-    { id: "c_help_lent", role: "helper", quote: "I lent {{culprit}} the tablet at {{t.start}}. I was asked not to mention it.", brokenBy: null },
-    { id: "c_help_mark", role: "helper", quote: "{{culprit}} gave it back muttering about {{i.item}} and {{d.mark}}.", brokenBy: null },
-    { id: "c_liar_lie", role: "liar", quote: "I was doing coursework all evening. Extremely normal coursework.", brokenBy: [["k_secret"]] },
-    { id: "c_liar_secret", role: "liar", quote: "It wasn't coursework. I was {{d.secret}}.", brokenBy: null, isSecret: true },
-    { id: "c_liar_saw", role: "liar", quote: "On my way back I saw {{culprit}} typing on the tablet, at about {{t.act}}.", brokenBy: null },
-    { id: "c_wit_habit", role: "witness", quote: "{{culprit}} won't stop talking about {{d.habit}}. Nobody else here cares.", brokenBy: null },
-    { id: "c_wit_alibi", role: "witness", quote: "I was out from {{t.start}} until {{t.end}}. I came back to this circus.", brokenBy: null },
-    { id: "c_cul_lie1", role: "culprit", quote: "I haven't touched that tablet today.", brokenBy: [["k_record", "c_wit_habit"], ["c_help_lent"], ["c_liar_saw"]] },
-    { id: "c_cul_lie2", role: "culprit", quote: "Fine, I used the tablet. What I typed had nothing to do with {{i.item}}.", brokenBy: [["k_record", "k_match"], ["c_help_mark", "k_match"], ["c_help_mark", "k_record"]] },
-    { id: "c_cul_confess", role: "culprit", quote: "{{s.confession}}", brokenBy: null },
-    { id: "c_cul_why", role: "culprit", quote: "{{d.motive}}", brokenBy: null },
+    { id: "c_help_lie", role: "helper", quote: "I didn't go into the {{i.place}} this evening.", brokenBy: [["k_trace_a"], ["c_wit_first"]] },
+    { id: "c_help_did", role: "helper", quote: "I was there at {{t.a}}. I {{d.step_a}}. It was perfectly fine when I left.", brokenBy: null },
+    { id: "c_help_next", role: "helper", quote: "{{liar}} was going in as I came out.", brokenBy: null },
+    { id: "c_liar_lie", role: "liar", quote: "I haven't been near the {{i.place}}. This has nothing to do with me.", brokenBy: [["k_trace_b"], ["c_help_next"]] },
+    { id: "c_liar_did", role: "liar", quote: "OK, at {{t.b}} I {{d.step_b}}. But nothing had gone wrong when I left.", brokenBy: null, rulesOut: ["helper"] },
+    { id: "c_liar_next", role: "liar", quote: "{{culprit}} went in after me.", brokenBy: null },
+    { id: "c_wit_first", role: "witness", quote: "{{helper}} was in the {{i.place}} first, at {{t.a}}. I remember the sighing.", brokenBy: null },
+    { id: "c_wit_after", role: "witness", quote: "I looked in just after {{t.b}}, once {{liar}} had gone. Everything was still in one piece.", brokenBy: null, rulesOut: ["helper", "liar"] },
+    { id: "c_wit_owner", role: "witness", quote: "{{culprit}} never goes anywhere without {{d.dropped}}.", brokenBy: null },
+    { id: "c_cul_lie1", role: "culprit", quote: "I popped into the {{i.place}} before any of the others. It was fine when I left.", brokenBy: [["c_liar_next"], ["k_order", "c_help_did"], ["k_order", "c_wit_first"]] },
+    { id: "c_cul_lie2", role: "culprit", quote: "Fine, I was the last one in. I looked, I touched nothing, I left.", brokenBy: [["k_what", "c_wit_owner"], ["k_order", "c_liar_did"], ["k_order", "c_wit_after"]] },
+    { id: "c_cul_confess", role: "culprit", quote: "{{s.confession}}", brokenBy: null, rulesOut: ["helper", "liar", "witness"], proves: ["what"] },
+    { id: "c_cul_why", role: "culprit", quote: "{{d.motive}}", brokenBy: null, proves: ["why"] },
   ],
   stages: {
     helper: [
-      { stance: "You look after the shared tablet. You claim nobody borrowed it today. You promised somebody you would keep quiet and it is eating you up.", claimIds: ["c_help_lie"], lieId: "c_help_lie", leadClaimId: null, breakLine: null },
-      { stance: "You have admitted lending the tablet out. You feel guilty about breaking a promise, and are relieved to talk.", claimIds: ["c_help_lent", "c_help_mark"], lieId: null, leadClaimId: "c_help_lent", breakLine: "I hate secrets. I'm so bad at them." },
+      { stance: "You claim you never went into the room where it happened. You are worried that something small you did made it worse.", claimIds: ["c_help_lie"], lieId: "c_help_lie", leadClaimId: null, breakLine: null },
+      { stance: "You have admitted your small part in it. You insist everything was fine when you left, which is true.", claimIds: ["c_help_did", "c_help_next"], lieId: null, leadClaimId: "c_help_did", breakLine: "It was one small thing. Small!" },
     ],
     liar: [
-      { stance: "You claim you did coursework all evening. You are hiding something embarrassing about what you were really doing. It is not the incident.", claimIds: ["c_liar_lie"], lieId: "c_liar_lie", leadClaimId: null, breakLine: null },
-      { stance: "Your embarrassing hobby is out. You are mortified and keen to change the subject to anybody else.", claimIds: ["c_liar_secret", "c_liar_saw"], lieId: null, leadClaimId: "c_liar_secret", breakLine: "That was in a drawer. Under a jumper. On purpose." },
+      { stance: "You claim you had nothing to do with it. You are worried that something you did made it worse.", claimIds: ["c_liar_lie"], lieId: "c_liar_lie", leadClaimId: null, breakLine: null },
+      { stance: "You have admitted your part in it. You insist nothing had gone wrong when you left, which is true.", claimIds: ["c_liar_did", "c_liar_next"], lieId: null, leadClaimId: "c_liar_did", breakLine: "In my defence, it looked stable." },
     ],
     witness: [
-      { stance: "You were out for the whole incident. You have nothing to hide and strong opinions about everybody's habits.", claimIds: ["c_wit_habit", "c_wit_alibi"], lieId: null, leadClaimId: null, breakLine: null },
+      { stance: "You were on a video call in the hallway and saw people come and go. You did nothing wrong and have been keeping score.", claimIds: ["c_wit_first", "c_wit_after", "c_wit_owner"], lieId: null, leadClaimId: null, breakLine: null },
     ],
     culprit: [
-      { stance: "You insist you haven't touched the shared tablet today. You are defensive whenever it is mentioned.", claimIds: ["c_cul_lie1"], lieId: "c_cul_lie1", leadClaimId: null, breakLine: null },
-      { stance: "You have admitted using the tablet but insist it was unrelated to the incident. You are over-explaining.", claimIds: ["c_cul_lie2"], lieId: "c_cul_lie2", leadClaimId: "c_cul_lie2", breakLine: "That tablet is meant to be a safe space." },
-      { stance: "You have confessed. You are dramatic, ashamed and willing to explain why if asked.", claimIds: ["c_cul_confess", "c_cul_why"], lieId: null, leadClaimId: "c_cul_confess", breakLine: "Undone by my own admin." },
+      { stance: "You admit a quick visit but insist you were there before anybody else. You are breezy about it.", claimIds: ["c_cul_lie1"], lieId: "c_cul_lie1", leadClaimId: null, breakLine: null },
+      { stance: "You have admitted being the last one in, but insist you touched nothing. You are getting louder.", claimIds: ["c_cul_lie2"], lieId: "c_cul_lie2", leadClaimId: "c_cul_lie2", breakLine: "First, last, it's all relative." },
+      { stance: "You have confessed. You are dramatic, ashamed and willing to explain why if asked.", claimIds: ["c_cul_confess", "c_cul_why"], lieId: null, leadClaimId: "c_cul_confess", breakLine: "It was only a small push. Cosmically speaking." },
     ],
   },
-  proofs: [["k_record", "k_match", "c_wit_habit"], ["k_record", "k_match", "c_help_lent"], ["k_record", "k_match", "c_liar_saw"], ["c_cul_confess"]],
-  summary: "It was {{culprit}}, who then typed about it on the shared tablet at {{t.act}}. {{helper}} had promised to keep the loan quiet. {{liar}} was only hiding a hobby.",
+  proofs: [["c_liar_next", "c_wit_after"], ["k_what", "c_wit_owner"], ["k_order", "c_wit_after", "c_liar_next"], ["c_cul_confess"]],
+  summary: "{{helper}} {{d.step_a}}. {{liar}} {{d.step_b}}. Then, at {{t.act}}, {{culprit}} finished the job.",
   timeline: [
-    { time: "{{t.start}}", text: "{{helper}} lends {{culprit}} the tablet. {{witness}} goes out." },
-    { time: "{{t.act}}", text: "{{culprit}} does it, then types about it." },
-    { time: "{{t.after}}", text: "{{liar}} gets on with a private hobby." },
-    { time: "{{t.end}}", text: "{{witness}} comes back, having missed everything." },
+    { time: "{{t.a}}", text: "{{helper}} {{d.step_a}}." },
+    { time: "{{t.b}}", text: "{{liar}} {{d.step_b}}." },
+    { time: "{{t.act}}", text: "{{culprit}} goes in last. There is a loud noise." },
+    { time: "{{t.end}}", text: "You find out. Everyone says it was fine when they left." },
   ],
 };
 ```
 
-**Archetype 3: The Cover-Up**
+**Archetype 4: The Cover-Up**
 
 ```ts
 // file: src/content/archetypes/cover-up.ts
@@ -1357,39 +1488,41 @@ export const coverUp: ArchetypeTemplate = {
     { id: "remains", brief: "The physical remains of the incident, matching what happened. Noun phrase with 'a' or 'an'.", example: "an empty pizza box", maxChars: 70 },
     { id: "wrapping", brief: "The absurd material used to hide it. Noun phrase, no 'a' or 'the'.", example: "dinosaur wrapping paper", maxChars: 60 },
     { id: "belonging", brief: "A distinctive object the culprit always carries, that could leave a mark. Noun phrase with 'a' or 'an'.", example: "a dented protein shaker", maxChars: 60 },
-    { id: "errand", brief: "The liar's embarrassing reason for being there. Finishes 'I was only...', starts with an -ing verb.", example: "warming up my gaming gloves in the microwave", maxChars: 90 },
-    { id: "motive", brief: "The culprit explains why, in the first person. One or two sentences that match the given motive.", example: "The label had fallen off. I thought it was the one I'd ordered.", maxChars: 140 },
+    { id: "errand", brief: "The liar's embarrassing reason for being there. Finishes 'I was only...', starts with an -ing verb.", example: "warming up my slippers in the microwave", maxChars: 90 },
+    { id: "motive", brief: "The culprit explains why, in the first person. One or two sentences that match the given motive.", example: "I honestly thought it was mine. I feel terrible. Mostly.", maxChars: 140 },
   ],
   clues: [
+    { id: "k_mark", object: { incident: "scene" }, title: "The scene", text: "{{s.what_proof}} Beside it is a fresh mark. Its shape would fit {{d.belonging}}.", proves: ["what"] },
+    { id: "k_why", object: { incident: "trace" }, title: "Another detail", text: "{{s.why_proof}}", proves: ["why"] },
     { id: "k_hidden", object: { incident: "hidden" }, title: "Hidden evidence", text: "Pushed right to the bottom: {{d.remains}}, wrapped in layer after layer of {{d.wrapping}}. Somebody hid this." },
     { id: "k_photo", object: "shared_tablet", title: "Accidental photo", text: "The tablet took a photo by itself at {{t.hide}}. {{liar}} is walking into the {{i.place}}." },
     { id: "k_wrap", object: { role: "helper", slot: "a" }, title: "Leftover material", text: "Tucked out of sight: more {{d.wrapping}}." },
-    { id: "k_mark", object: { incident: "scene" }, title: "A mark", text: "A fresh mark, made at the time of the incident by something heavy. Its shape would fit {{d.belonging}}." },
     { id: "k_belonging", object: "bathroom_cabinet", title: "Hastily washed", text: "Still wet: {{d.belonging}}, with a fresh scrape on the bottom. No name on it." },
-    { id: "k_alibi", object: { role: "witness", slot: "b" }, title: "Library slip", text: "{{witness}}'s library slip. In at {{t.start}}, out at {{t.end}}." },
+    { id: "k_alibi", object: { role: "witness", slot: "b" }, title: "Library slip", text: "{{witness}}'s library slip. In at {{t.start}}, out at {{t.end}}.", rulesOut: ["witness"] },
   ],
   claims: [
     { id: "c_liar_lie", role: "liar", quote: "I haven't left my room since {{t.start}}.", brokenBy: [["k_photo"]] },
     { id: "c_liar_saw", role: "liar", quote: "OK, I was in the {{i.place}} at {{t.hide}}. So was {{helper}}, hiding something and looking guilty.", brokenBy: null },
-    { id: "c_liar_errand", role: "liar", quote: "I was only {{d.errand}}. Can we leave it there?", brokenBy: null, isSecret: true },
     { id: "c_liar_owner", role: "liar", quote: "{{culprit}} had {{d.belonging}} at about {{t.start}}. I nearly tripped over it.", brokenBy: null },
+    { id: "c_liar_with", role: "liar", quote: "{{helper}} was in the living room with me until just before {{t.hide}}.", brokenBy: null, rulesOut: ["helper"] },
+    { id: "c_liar_errand", role: "liar", quote: "I was only {{d.errand}}. Can we leave it there?", brokenBy: null, isSecret: true },
     { id: "c_help_lie", role: "helper", quote: "I didn't go near the {{i.place}} this evening.", brokenBy: [["c_liar_saw"], ["k_hidden", "k_wrap"]] },
     { id: "c_help_found", role: "helper", quote: "It had already happened when I got there. I hid it so nobody would fight. {{d.belonging}} was right next to it.", brokenBy: null },
-    { id: "c_help_who", role: "helper", quote: "I didn't see who did it, and I'd rather not guess.", brokenBy: null },
+    { id: "c_help_after", role: "helper", quote: "{{liar}} was with me until just before {{t.hide}}. It was already done by then.", brokenBy: null, rulesOut: ["liar"] },
     { id: "c_wit_owner", role: "witness", quote: "{{culprit}} takes {{d.belonging}} everywhere. It's practically a fifth roommate.", brokenBy: null },
     { id: "c_wit_alibi", role: "witness", quote: "I was at the library from {{t.start}} until {{t.end}}.", brokenBy: null },
     { id: "c_cul_lie", role: "culprit", quote: "I wasn't in the {{i.place}} at all this evening. Ask anybody.", brokenBy: [["k_mark", "c_wit_owner"], ["k_mark", "c_liar_owner"], ["c_help_found", "c_wit_owner"], ["c_help_found", "c_liar_owner"]] },
-    { id: "c_cul_confess", role: "culprit", quote: "{{s.confession}}", brokenBy: null },
-    { id: "c_cul_why", role: "culprit", quote: "{{d.motive}}", brokenBy: null },
+    { id: "c_cul_confess", role: "culprit", quote: "{{s.confession}}", brokenBy: null, rulesOut: ["helper", "liar", "witness"], proves: ["what"] },
+    { id: "c_cul_why", role: "culprit", quote: "{{d.motive}}", brokenBy: null, proves: ["why"] },
   ],
   stages: {
     liar: [
       { stance: "You claim you never left your room. You are nervous about that, because the real reason you left is embarrassing. You are not involved in the incident.", claimIds: ["c_liar_lie"], lieId: "c_liar_lie", leadClaimId: null, breakLine: null },
-      { stance: "You have admitted leaving your room. You are eager to talk about what you saw and not about why you were there.", claimIds: ["c_liar_saw", "c_liar_owner", "c_liar_errand"], lieId: null, leadClaimId: "c_liar_saw", breakLine: "That is not my good side." },
+      { stance: "You have admitted leaving your room. You are eager to talk about what you saw and not about why you were there.", claimIds: ["c_liar_saw", "c_liar_owner", "c_liar_with", "c_liar_errand"], lieId: null, leadClaimId: "c_liar_saw", breakLine: "That is not my good side." },
     ],
     helper: [
       { stance: "You claim you stayed away from where it happened. You hate conflict and get flustered if anyone mentions hiding things.", claimIds: ["c_help_lie"], lieId: "c_help_lie", leadClaimId: null, breakLine: null },
-      { stance: "You have admitted hiding the evidence to keep the peace. You did not see who did it and you refuse to guess.", claimIds: ["c_help_found", "c_help_who"], lieId: null, leadClaimId: "c_help_found", breakLine: "I only wanted everybody to get along." },
+      { stance: "You have admitted hiding the evidence to keep the peace. You did not see who did it and you refuse to guess.", claimIds: ["c_help_found", "c_help_after"], lieId: null, leadClaimId: "c_help_found", breakLine: "I only wanted everybody to get along." },
     ],
     witness: [
       { stance: "You were out for the whole incident. You have nothing to hide and you notice everybody's belongings.", claimIds: ["c_wit_owner", "c_wit_alibi"], lieId: null, leadClaimId: null, breakLine: null },
@@ -1406,6 +1539,144 @@ export const coverUp: ArchetypeTemplate = {
     { time: "{{t.act}}", text: "{{culprit}} does it, and leaves a mark." },
     { time: "{{t.hide}}", text: "{{helper}} hides the evidence. {{liar}} walks in." },
     { time: "{{t.end}}", text: "You find out. Nobody knows anything." },
+  ],
+};
+```
+
+**Archetype 5: The False Premise**
+
+```ts
+// file: src/content/archetypes/false-premise.ts
+import type { ArchetypeTemplate } from "@/lib/types";
+
+/** The obvious explanation is wrong. */
+export const falsePremise: ArchetypeTemplate = {
+  id: "false_premise",
+  name: "The False Premise",
+  lesson: "Check that the crime happened before you look for the criminal.",
+  times: { start: 0, act: 25, end: 60 },
+  slots: [
+    { id: "ink", brief: "The culprit's unmistakable, ridiculous writing equipment. Noun phrase with 'a' or 'an'.", example: "a glitter pen shaped like a flamingo", maxChars: 60 },
+    { id: "note", brief: "A short, cheerful, unsigned note implying the matter was handled. No details of what was done.", example: "All sorted. You're welcome.", maxChars: 70 },
+    { id: "watching", brief: "What the helper was doing on the sofa while spying on the liar. Finishes 'pretending to be...', starts with an -ing verb.", example: "reading a magazine upside down", maxChars: 70 },
+    { id: "motive", brief: "The culprit explains why, in the first person. One or two sentences that match the given motive.", example: "I honestly thought it was mine. I feel terrible. Mostly.", maxChars: 140 },
+  ],
+  clues: [
+    { id: "k_what", object: { incident: "scene" }, title: "The scene", text: "{{s.what_proof}}", proves: ["what"] },
+    { id: "k_why", object: { incident: "trace" }, title: "Another detail", text: "{{s.why_proof}}", proves: ["why"] },
+    { id: "k_explained", object: { role: "liar", slot: "a" }, title: "An innocent explanation", text: "{{i.premise_explained}}", rulesOut: ["liar"] },
+    { id: "k_note", object: { incident: "hidden" }, title: "Unsigned note", text: "A note timed {{t.act}}, written with {{d.ink}}: '{{d.note}}' It's about {{i.item}}. No signature." },
+    { id: "k_alibi", object: { role: "witness", slot: "b" }, title: "Cinema ticket", text: "{{witness}}'s cinema ticket. In at {{t.start}}, out at {{t.end}}. One seat. Large popcorn.", rulesOut: ["witness"] },
+  ],
+  claims: [
+    { id: "c_help_wrong", role: "helper", quote: "{{i.premise_quote}}", brokenBy: [["k_explained"], ["c_liar_secret"]], mistaken: true },
+    { id: "c_help_last", role: "helper", quote: "Then I got it wrong. The last person I saw with {{i.item}} was {{culprit}}, at about {{t.act}}.", brokenBy: null },
+    { id: "c_liar_lie", role: "liar", quote: "I have nothing to explain. Whatever anyone says they saw, they didn't.", brokenBy: [["k_explained"]] },
+    { id: "c_liar_secret", role: "liar", quote: "{{i.premise_secret}}", brokenBy: null, isSecret: true },
+    { id: "c_liar_help", role: "liar", quote: "{{helper}} was on the sofa the whole time, pretending to be {{d.watching}} and staring at me.", brokenBy: null, rulesOut: ["helper"] },
+    { id: "c_liar_saw", role: "liar", quote: "While I was busy, {{culprit}} walked past, muttering about having to sort out {{i.item}}.", brokenBy: null },
+    { id: "c_wit_ink", role: "witness", quote: "{{culprit}} is the only person I know who owns {{d.ink}}.", brokenBy: null },
+    { id: "c_wit_alibi", role: "witness", quote: "I was at the cinema from {{t.start}} until {{t.end}}. Alone. By choice.", brokenBy: null },
+    { id: "c_cul_lie", role: "culprit", quote: "I had nothing to do with {{i.item}} today. Isn't it obvious who did it?", brokenBy: [["k_note", "c_wit_ink"], ["c_help_last"], ["c_liar_saw"]] },
+    { id: "c_cul_confess", role: "culprit", quote: "{{s.confession}}", brokenBy: null, rulesOut: ["helper", "liar", "witness"], proves: ["what"] },
+    { id: "c_cul_why", role: "culprit", quote: "{{d.motive}}", brokenBy: null, proves: ["why"] },
+  ],
+  stages: {
+    helper: [
+      { stance: "You are completely sure you know who did it, because of what you saw. You honestly believe it. You are not lying.", claimIds: ["c_help_wrong"], lieId: "c_help_wrong", leadClaimId: null, breakLine: null },
+      { stance: "You have realised that what you saw meant something else. You are embarrassed and trying to remember properly.", claimIds: ["c_help_last"], lieId: null, leadClaimId: "c_help_last", breakLine: "Oh. Oh no. I've been telling everybody." },
+    ],
+    liar: [
+      { stance: "You are being blamed for something you didn't do. You refuse to explain what you were really doing because it is embarrassing.", claimIds: ["c_liar_lie"], lieId: "c_liar_lie", leadClaimId: null, breakLine: null },
+      { stance: "Your embarrassing but innocent explanation is out. You are relieved, and annoyed about being watched.", claimIds: ["c_liar_secret", "c_liar_help", "c_liar_saw"], lieId: null, leadClaimId: "c_liar_secret", breakLine: "Fine. But this stays between us and the bin." },
+    ],
+    witness: [
+      { stance: "You were out for the whole incident. You have nothing to hide and you notice everybody's belongings.", claimIds: ["c_wit_ink", "c_wit_alibi"], lieId: null, leadClaimId: null, breakLine: null },
+    ],
+    culprit: [
+      { stance: "You deny having anything to do with it and are happy to let everyone believe the obvious explanation. You know the obvious explanation is wrong, but you don't say so.", claimIds: ["c_cul_lie"], lieId: "c_cul_lie", leadClaimId: null, breakLine: null },
+      { stance: "You have confessed. You are dramatic, ashamed and willing to explain why if asked.", claimIds: ["c_cul_confess", "c_cul_why"], lieId: null, leadClaimId: "c_cul_confess", breakLine: "I was trying to be helpful. That's the worst part." },
+    ],
+  },
+  proofs: [["k_note", "c_wit_ink"], ["c_help_last"], ["c_liar_saw", "k_note"], ["c_cul_confess"]],
+  summary: "Nothing was what it looked like. {{culprit}} was behind it, at {{t.act}}. {{helper}} blamed {{liar}}, who only had something embarrassing to hide.",
+  timeline: [
+    { time: "{{t.start}}", text: "{{witness}} is at the cinema. Everything is still fine." },
+    { time: "{{t.act}}", text: "{{culprit}} does something well meant." },
+    { time: "{{t.act}}", text: "{{helper}} sees {{liar}} and jumps to a conclusion." },
+    { time: "{{t.end}}", text: "You find out. The obvious explanation is wrong." },
+  ],
+};
+```
+
+**Archetype 6: The Anonymous Evidence**
+
+```ts
+// file: src/content/archetypes/anonymous-evidence.ts
+import type { ArchetypeTemplate } from "@/lib/types";
+
+/** A record with no name. Two facts, two shortlists, one person on both. */
+export const anonymousEvidence: ArchetypeTemplate = {
+  id: "anonymous_evidence",
+  name: "The Anonymous Evidence",
+  lesson: "List who fits each fact. The answer is whoever is on every list.",
+  times: { start: 0, act: 25, end: 60 },
+  slots: [
+    { id: "record", brief: "What an unnamed person typed into an app on the shared tablet. Suspicious, not a confession.", example: "Cheat meal. Tell nobody.", maxChars: 80 },
+    { id: "mark", brief: "One odd, specific detail that ties that entry to the incident. Noun phrase, no 'a' or 'the'.", example: "exactly 1,100 calories", maxChars: 50 },
+    { id: "app", brief: "The absurd app the entry was typed into. Noun phrase with 'a' or 'an'.", example: "a calorie tracker called GuiltTrip", maxChars: 60 },
+    { id: "secret", brief: "The liar's harmless, embarrassing private hobby. Finishes 'I was...', starts with an -ing verb.", example: "rehearsing a wedding speech for a wedding I'm not invited to", maxChars: 90 },
+    { id: "secret_object", brief: "Physical proof of that same hobby. Noun phrase with 'a' or 'an'.", example: "a set of cue cards titled 'To the Happy Couple'", maxChars: 80 },
+    { id: "motive", brief: "The culprit explains why, in the first person. One or two sentences that match the given motive.", example: "I honestly thought it was mine. I feel terrible. Mostly.", maxChars: 140 },
+  ],
+  clues: [
+    { id: "k_record", object: "shared_tablet", title: "Unnamed app entry", text: "The shared tablet is chained to the wall. On it is {{d.app}}, members only. At {{t.act}} somebody typed: '{{d.record}} ({{d.mark}})'. No name." },
+    { id: "k_what", object: { incident: "scene" }, title: "The scene", text: "{{s.what_proof}} Something next to it is labelled '{{d.mark}}'.", proves: ["what"] },
+    { id: "k_why", object: { incident: "trace" }, title: "Another detail", text: "{{s.why_proof}}", proves: ["why"] },
+    { id: "k_members", object: { role: "helper", slot: "a" }, title: "Membership list", text: "A house membership list for {{d.app}}. {{liar}} and {{witness}} have both been crossed off.", rulesOut: ["liar", "witness"] },
+    { id: "k_door", object: { incident: "hidden" }, title: "Door log printout", text: "The front door log. Out from {{t.start}} until {{t.end}}: {{helper}} and {{witness}}. Nobody else left.", rulesOut: ["helper", "witness"] },
+    { id: "k_secret", object: { role: "liar", slot: "a" }, title: "Private hobby", text: "You find {{d.secret_object}}. It logs a session at home, right through {{t.act}} today, signed by {{liar}}.", rulesOut: ["liar"] },
+  ],
+  claims: [
+    { id: "c_help_lie", role: "helper", quote: "An app on the tablet? I've never heard of it.", brokenBy: [["k_members"], ["c_wit_news"]] },
+    { id: "c_help_members", role: "helper", quote: "All right, I'm a member. The only other one left is {{culprit}}.", brokenBy: null, rulesOut: ["liar", "witness"] },
+    { id: "c_help_mark", role: "helper", quote: "{{culprit}} sent me a message about {{i.item}} and {{d.mark}}, then deleted it.", brokenBy: null },
+    { id: "c_liar_lie", role: "liar", quote: "I was out all evening, like everyone else.", brokenBy: [["k_secret"], ["k_door"]] },
+    { id: "c_liar_home", role: "liar", quote: "OK, I was in. It was only me and {{culprit}} at home.", brokenBy: null, rulesOut: ["helper", "witness"] },
+    { id: "c_liar_secret", role: "liar", quote: "I was {{d.secret}}. That is why I said I was out.", brokenBy: null, isSecret: true },
+    { id: "c_wit_alibi", role: "witness", quote: "I was out from {{t.start}} until {{t.end}}. I came back to this circus.", brokenBy: null },
+    { id: "c_wit_quit", role: "witness", quote: "{{liar}} and I both quit that app months ago. It was judging us.", brokenBy: null, rulesOut: ["liar"] },
+    { id: "c_wit_news", role: "witness", quote: "{{helper}} still forwards me the app's newsletter. Every week.", brokenBy: null },
+    { id: "c_cul_lie1", role: "culprit", quote: "I don't touch that tablet. Whatever is on it, it isn't mine.", brokenBy: [["k_members", "k_door"], ["k_members", "c_liar_home"], ["c_help_members", "k_door"], ["c_help_members", "c_liar_home"]] },
+    { id: "c_cul_lie2", role: "culprit", quote: "Fine, that entry is mine. It had nothing to do with {{i.item}}.", brokenBy: [["k_record", "k_what"], ["c_help_mark", "k_what"], ["c_help_mark", "k_record"]] },
+    { id: "c_cul_confess", role: "culprit", quote: "{{s.confession}}", brokenBy: null, rulesOut: ["helper", "liar", "witness"], proves: ["what"] },
+    { id: "c_cul_why", role: "culprit", quote: "{{d.motive}}", brokenBy: null, proves: ["why"] },
+  ],
+  stages: {
+    helper: [
+      { stance: "You pretend you have never heard of the app on the shared tablet. You are secretly a member and find it embarrassing.", claimIds: ["c_help_lie"], lieId: "c_help_lie", leadClaimId: null, breakLine: null },
+      { stance: "You have admitted being a member of the app. You were out for the whole incident, so you are relaxed about the rest.", claimIds: ["c_help_members", "c_help_mark"], lieId: null, leadClaimId: "c_help_members", breakLine: "It has a very supportive community." },
+    ],
+    liar: [
+      { stance: "You claim you were out all evening. Really you are hiding something embarrassing. It is not the incident.", claimIds: ["c_liar_lie"], lieId: "c_liar_lie", leadClaimId: null, breakLine: null },
+      { stance: "You have admitted you were home. You are mortified about what you were doing and keen to point out who else was in.", claimIds: ["c_liar_home", "c_liar_secret"], lieId: null, leadClaimId: "c_liar_home", breakLine: "That was in a drawer. Under a jumper. On purpose." },
+    ],
+    witness: [
+      { stance: "You were out for the whole incident. You have nothing to hide and strong opinions about the app on the shared tablet.", claimIds: ["c_wit_alibi", "c_wit_quit", "c_wit_news"], lieId: null, leadClaimId: null, breakLine: null },
+    ],
+    culprit: [
+      { stance: "You insist you never use the shared tablet. You are defensive whenever it is mentioned.", claimIds: ["c_cul_lie1"], lieId: "c_cul_lie1", leadClaimId: null, breakLine: null },
+      { stance: "You have admitted the entry is yours but insist it was unrelated to the incident. You are over-explaining.", claimIds: ["c_cul_lie2"], lieId: "c_cul_lie2", leadClaimId: "c_cul_lie2", breakLine: "That app is meant to be a safe space." },
+      { stance: "You have confessed. You are dramatic, ashamed and willing to explain why if asked.", claimIds: ["c_cul_confess", "c_cul_why"], lieId: null, leadClaimId: "c_cul_confess", breakLine: "Undone by my own admin." },
+    ],
+  },
+  proofs: [["k_members", "k_door", "k_record"], ["k_members", "c_liar_home", "k_record"], ["c_help_members", "k_door", "k_record"], ["c_help_members", "c_liar_home", "k_record"], ["c_cul_confess"]],
+  summary: "It was {{culprit}}, who then typed about it on the shared tablet at {{t.act}}. Only {{culprit}} and {{helper}} used the app, and only {{culprit}} and {{liar}} were home.",
+  timeline: [
+    { time: "{{t.start}}", text: "{{helper}} and {{witness}} go out." },
+    { time: "{{t.act}}", text: "{{culprit}} does it, then types about it." },
+    { time: "{{t.act}}", text: "{{liar}} is busy with a private hobby." },
+    { time: "{{t.end}}", text: "The others come home to an argument." },
   ],
 };
 ```
@@ -1432,19 +1703,37 @@ export const bonusSecret: BonusSecret = {
 };
 ```
 
-**Reference incident: the pizza.** One approved set per archetype so far; Xavi adds a second.
+**Reference incident: the pizza.** It works with all six archetypes.
 
 ```ts
 // file: src/content/incidents/pizza.ts
 import type { IncidentTemplate } from "@/lib/types";
 
+const bonus = {
+  bonus: "charging everyone an extra 17p on every shared shop for eight months",
+  bonus_object: "a jar of coins labelled 'Rounding'",
+};
+const hobby = {
+  secret: "rehearsing a wedding speech for a wedding I'm not invited to",
+  secret_object: "a rehearsal diary titled 'To the Happy Couple'",
+};
+
 export const pizza: IncidentTemplate = {
   id: "pizza",
   title: "The Missing Pizza",
-  intro: "At {{t.start}} your pizza was in the kitchen. You left it alone for one phone call. By {{t.end}} it was gone, and nobody admits to anything.",
-  vars: { item: "your pizza", place: "kitchen", slip: "Anyway, who puts pineapple AND olives on one pizza?" },
+  intro: "At {{t.start}} your pizza was in the kitchen. You left it alone for one long phone call. By {{t.end}} it was gone, and nobody admits to anything.",
+  vars: {
+    item: "your pizza",
+    place: "kitchen",
+    slip: "Anyway, who puts pineapple AND olives on one pizza?",
+    slip_proof: "The receipt is here too: pineapple and olives.",
+    premise_quote: "{{liar}} ate it. I saw {{liar}} with a slice of pizza at {{t.act}}. Case closed.",
+    premise_explained: "A frozen pizza sleeve, hidden under a pillow. {{liar}}'s name is on it, with a cooking timer still set to {{t.act}}.",
+    premise_secret: "I was eating my own pizza. A frozen one. I told everybody I'd given up cheese.",
+  },
   slipKeyword: "pineapple",
-  objects: { scene: "fridge", hidden: "kitchen_bin" },
+  premise: "eaten",
+  objects: { scene: "fridge", hidden: "kitchen_bin", trace: "sink" },
   whatOptions: [
     { id: "eaten", label: "Someone ate it" },
     { id: "dropped", label: "It was dropped and binned" },
@@ -1452,15 +1741,36 @@ export const pizza: IncidentTemplate = {
     { id: "returned", label: "It was sent back by mistake" },
   ],
   whyOptions: [
-    { id: "mixup", label: "They thought it was theirs" },
+    { id: "mixup", label: "An honest mix-up" },
     { id: "hunger", label: "They were hungry and knew it was yours" },
     { id: "revenge", label: "Revenge for the dishes" },
-    { id: "accident", label: "It was a clumsy accident" },
+    { id: "accident", label: "A clumsy accident" },
   ],
   solutions: [
-    { what: "eaten", why: "mixup", confession: "All right. I ate the pizza. All of it. Standing up." },
-    { what: "eaten", why: "hunger", confession: "I ate it. Eight slices. I counted, out of respect." },
-    { what: "dropped", why: "accident", confession: "I dropped it. Face down. It made a sound I still hear." },
+    {
+      what: "eaten", why: "mixup", archetypes: ["alibi", "guilty_secret", "cover_up", "anonymous_evidence"],
+      confession: "All right. I ate the pizza. All of it. Standing up.",
+      what_proof: "Eight neatly gnawed crusts, stacked like firewood.",
+      why_proof: "The label with your name has soaked off and stuck to the sink. Nobody could have known whose pizza it was.",
+    },
+    {
+      what: "eaten", why: "hunger", archetypes: ["alibi", "guilty_secret", "cover_up", "anonymous_evidence"],
+      confession: "I ate it. Eight slices. I counted, out of respect.",
+      what_proof: "Eight neatly gnawed crusts, stacked like firewood.",
+      why_proof: "A greasy napkin reads: 'I know it's not mine. I'm just so hungry.' Unsigned.",
+    },
+    {
+      what: "dropped", why: "accident", archetypes: ["chain_reaction", "cover_up", "alibi"],
+      confession: "I shut the fridge with my hip. The pizza came down. Face first. It made a sound.",
+      what_proof: "A pizza-shaped splat, cheese side down, half wiped up. Not one bite taken.",
+      why_proof: "A mop, still dripping, and a very sincere note: 'Sorry, floor.' Nobody apologises to a floor on purpose.",
+    },
+    {
+      what: "returned", why: "mixup", archetypes: ["false_premise"],
+      confession: "I gave it back to the courier. I thought they'd brought us the wrong order.",
+      what_proof: "A courier slip: 'One pizza, untouched, collected from the door. Customer very insistent.'",
+      why_proof: "The original order form, smudged by water. The name on it now looks like the neighbours'.",
+    },
   ],
   outcomes: {
     private_chat: "You talk to {{culprit}} alone. There is an apology, a replacement pizza and a label maker. The house is calm.",
@@ -1468,42 +1778,52 @@ export const pizza: IncidentTemplate = {
     let_it_go: "You say nothing. Two days later there is a pizza in the fridge with your name on it, underlined twice.",
   },
   approved: {
-    guilty_secret: [
-      { solution: 0, details: {
-        dropped: "a neon sweatband that says CHAMPION",
-        secret: "rehearsing a wedding speech for a wedding I'm not invited to",
-        secret_object: "a set of cue cards titled 'To the Happy Couple'",
-        offence: "swapping everyone's good milk for the cheap one",
-        offence_object: "a funnel and a very expensive empty milk carton",
-        motive: "There was no name on it. I honestly thought it was the one I'd ordered.",
-        bonus: "charging everyone an extra 17p on every shared shop for eight months",
-        bonus_object: "a jar of coins labelled 'Rounding'",
-      } },
-    ],
-    anonymous_evidence: [
-      { solution: 1, details: {
-        record: "Cheat meal. Tell nobody.",
-        mark: "exactly 1,100 calories",
-        habit: "triple-strength banana whey",
-        remains: "a torn nutrition label from the pizza box",
-        secret: "attending an online flirting seminar",
-        secret_object: "a certificate for 'Eye Contact, Level 1'",
-        motive: "I saw your name on it. I was starving. I'm not proud of it.",
-        bonus: "writing one-star reviews of everyone's cooking",
-        bonus_object: "a notebook titled 'Dinner: A Critical History'",
-      } },
-    ],
-    cover_up: [
-      { solution: 0, details: {
-        remains: "an empty pizza box",
-        wrapping: "dinosaur wrapping paper",
-        belonging: "a dented protein shaker",
-        errand: "warming up my gaming gloves in the microwave",
-        motive: "The label had fallen off. I thought it was the one I'd ordered.",
-        bonus: "practising an acceptance speech for Best Roommate",
-        bonus_object: "a trophy made of tin foil",
-      } },
-    ],
+    alibi: [{ solution: 1, details: {
+      ...hobby, ...bonus,
+      outing: "losing a pub quiz about cheese",
+      outing_proof: "a pub quiz score sheet for two, ranked last",
+      fake_outing: "jogging, competitively, against a stranger",
+      dropped: "a neon sweatband that says CHAMPION",
+      motive: "I saw your name on it. I was starving. I'm not proud of it.",
+    } }],
+    guilty_secret: [{ solution: 0, details: {
+      ...hobby, ...bonus,
+      dropped: "a neon sweatband that says CHAMPION",
+      offence: "swapping everyone's good milk for the cheap one",
+      offence_object: "a logbook titled 'Milk: The Long Game'",
+      motive: "There was no name on it. I honestly thought it was the one I'd ordered.",
+    } }],
+    chain_reaction: [{ solution: 2, details: {
+      ...bonus,
+      step_a: "moved the pizza on top of the fridge to fit in eleven yoghurts",
+      trace_a: "a receipt for eleven yoghurts",
+      step_b: "balanced a wok on the pizza to keep it warm",
+      trace_b: "a wok with a sticky note saying 'temporary'",
+      dropped: "a single novelty slipper shaped like a shark",
+      motive: "I didn't know there was a pizza up there. Who keeps a pizza up there?",
+    } }],
+    cover_up: [{ solution: 0, details: {
+      ...bonus,
+      remains: "an empty pizza box",
+      wrapping: "dinosaur wrapping paper",
+      belonging: "a dented protein shaker",
+      errand: "warming up my slippers in the microwave",
+      motive: "The label had fallen off. I thought it was the one I'd ordered.",
+    } }],
+    false_premise: [{ solution: 3, details: {
+      ...bonus,
+      ink: "a glitter pen shaped like a flamingo",
+      note: "All sorted. You're welcome.",
+      watching: "reading a magazine upside down",
+      motive: "The name was smudged. I was protecting us from somebody else's pizza.",
+    } }],
+    anonymous_evidence: [{ solution: 1, details: {
+      ...hobby, ...bonus,
+      record: "Cheat meal. Tell nobody.",
+      mark: "exactly 1,100 calories",
+      app: "a calorie tracker called GuiltTrip",
+      motive: "I saw your name on it. I was starving. I logged it, so technically I was honest.",
+    } }],
   },
 };
 ```
@@ -1515,10 +1835,10 @@ export const pizza: IncidentTemplate = {
 1. Seed a random generator: `daily:<date>` for Daily, a random UUID for Free Play.
 2. Choose the case type:
    - **Free Play:** make up to 3 drafts and let call A choose.
-   - **Daily:** archetype = (day number − 1) modulo 3, so it changes every day; 2026-12-22 is day 1. The incident and approved set come from the seed.
+   - **Daily:** archetype = (day number − 1) modulo 6 in the order of the table in 6.5, so it changes every day; 2026-12-22 is day 1. The incident and approved set come from the seed.
    - **Forced:** as given, with a seeded approved set.
 3. Pick casting, start time and bonus (50%) from the seed. An approved set brings its own solution.
-4. Fill placeholders, turn roles into roommates, convert `k_` and `c_` ids into `EvidenceRef`s, shuffle the options.
+4. Fill placeholders (run the fill twice, because `{{i.key}}` values contain names and times), turn roles into roommates, convert `k_` and `c_` ids into `EvidenceRef`s, shuffle the options.
 5. If the bonus is on, add its clue and claims. The witness's stage 0 gets `extraStance` and `c_bonus_lie` first in `claimIds`, with
    `lieId` set to it; `bonus.stage` becomes stage 1.
 6. Give each roommate a route: 3 rooms from their bedroom and the shared rooms, with no immediate repeats.
@@ -1541,12 +1861,13 @@ The fixture is the pizza Cover-Up with Arjun as culprit, Dev as helper, Rohan as
     "mode": "free",
     "dateKey": null,
     "title": "The Missing Pizza",
-    "intro": "At 17:40 your pizza was in the kitchen. You left it alone for one phone call. By 18:40 it was gone, and nobody admits to anything.",
+    "intro": "At 17:40 your pizza was in the kitchen. You left it alone for one long phone call. By 18:40 it was gone, and nobody admits to anything.",
     "clues": [
+      {"id": "k_mark", "objectId": "fridge", "title": "The scene", "text": "Eight neatly gnawed crusts, stacked like firewood. Beside it is a fresh mark. Its shape would fit a dented protein shaker."},
+      {"id": "k_why", "objectId": "sink", "title": "Another detail", "text": "The label with your name has soaked off and stuck to the sink. Nobody could have known whose pizza it was."},
       {"id": "k_hidden", "objectId": "kitchen_bin", "title": "Hidden evidence", "text": "Pushed right to the bottom: an empty pizza box, wrapped in layer after layer of dinosaur wrapping paper. Somebody hid this."},
       {"id": "k_photo", "objectId": "shared_tablet", "title": "Accidental photo", "text": "The tablet took a photo by itself at 18:15. Rohan is walking into the kitchen."},
       {"id": "k_wrap", "objectId": "dev_bed", "title": "Leftover material", "text": "Tucked out of sight: more dinosaur wrapping paper."},
-      {"id": "k_mark", "objectId": "fridge", "title": "A mark", "text": "A fresh mark, made at the time of the incident by something heavy. Its shape would fit a dented protein shaker."},
       {"id": "k_belonging", "objectId": "bathroom_cabinet", "title": "Hastily washed", "text": "Still wet: a dented protein shaker, with a fresh scrape on the bottom. No name on it."},
       {"id": "k_alibi", "objectId": "kabir_desk", "title": "Library slip", "text": "Kabir's library slip. In at 17:40, out at 18:40."}
     ],
@@ -1558,8 +1879,7 @@ The fixture is the pizza Cover-Up with Arjun as culprit, Dev as helper, Rohan as
       "kabir_bookshelf": "Alphabetical, by author he disagrees with.",
       "dev_plant": "Its name is Susan. There is a label.",
       "laundry_basket": "Nobody claims the damp sock.",
-      "sofa": "You find a coin and a crisp. You keep the coin.",
-      "sink": "The dishes are load-bearing now."
+      "sofa": "You find a coin and a crisp. You keep the coin."
     },
     "roomNotes": {
       "arjun_room": "It smells of protein powder and determination.",
@@ -1577,10 +1897,10 @@ The fixture is the pizza Cover-Up with Arjun as culprit, Dev as helper, Rohan as
       {"id": "returned", "label": "It was sent back by mistake"}
     ],
     "whyOptions": [
-      {"id": "mixup", "label": "They thought it was theirs"},
+      {"id": "mixup", "label": "An honest mix-up"},
       {"id": "hunger", "label": "They were hungry and knew it was yours"},
       {"id": "revenge", "label": "Revenge for the dishes"},
-      {"id": "accident", "label": "It was a clumsy accident"}
+      {"id": "accident", "label": "A clumsy accident"}
     ],
     "routes": {
       "arjun": ["arjun_room", "kitchen", "living_room"],
@@ -1613,6 +1933,7 @@ The fixture is the pizza Cover-Up with Arjun as culprit, Dev as helper, Rohan as
 {
   "token": "mock",
   "result": "caught",
+  "stamp": "lying",
   "actionsLeft": 10,
   "reply": {
     "text": "That is not my good side. OK, I was in the kitchen at 18:15. So was Dev, hiding something and looking guilty.",
@@ -1630,6 +1951,7 @@ The fixture is the pizza Cover-Up with Arjun as culprit, Dev as helper, Rohan as
 {
   "token": "mock",
   "result": "partial",
+  "stamp": null,
   "actionsLeft": 10,
   "reply": {
     "text": "That's half a point. Where's the other half?",
@@ -1645,6 +1967,7 @@ The fixture is the pizza Cover-Up with Arjun as culprit, Dev as helper, Rohan as
 {
   "token": "mock",
   "result": "no_match",
+  "stamp": null,
   "actionsLeft": 10,
   "reply": {
     "text": "I think you've got the wrong lobby.",
@@ -1690,7 +2013,7 @@ The fixture is the pizza Cover-Up with Arjun as culprit, Dev as helper, Rohan as
   "liesCaught": 3,
   "liesTotal": 3,
   "secretsFound": [
-    {"id": "c_liar_errand", "speaker": "rohan", "quote": "I was only warming up my gaming gloves in the microwave. Can we leave it there?"}
+    {"id": "c_liar_errand", "speaker": "rohan", "quote": "I was only warming up my slippers in the microwave. Can we leave it there?"}
   ],
   "secretsTotal": 1,
   "archetypeId": "cover_up",
@@ -1744,12 +2067,12 @@ None, so there is no SQL. Nothing in the MVP needs shared data.
 **E2. Case engine**
 - Build: section 6.6 with approved details only, the bonus secret, `validateCase`, challenge results, scoring, scripted replies.
 - Files: `src/server/engine.ts`, `validate.ts`, `scripted.ts`, `*.test.ts`.
-- Check: `npm test` applies every rule in 6.5 to all combinations, and a solver finishes all three archetypes in 3 to 9 actions, then again with each clue removed.
+- Check: `npm test` applies every rule in 6.5 to all combinations, and a solver finishes all six archetypes in 3 to 9 actions, then again with each clue removed.
 
 **E3. API routes, no AI**
 - Build: token encryption, five routes, error handling, rate limit.
 - Files: `src/server/token.ts`, `http.ts`, `src/app/api/**`.
-- Check: with mocks off and `AI_MODE=off`, all three archetypes can be created, asked, challenged and accused. No response contains `brokenBy`, `stages`, `solution` or the archetype before the accusation.
+- Check: with mocks off and `AI_MODE=off`, all six archetypes can be created, asked, challenged and accused. No response contains `brokenBy`, `stages`, `solution` or the archetype before the accusation.
 
 **E4. Notebook**
 - Build: Case tab with grid, Clues tab with pins and selection, Chats tab with quotes, "use as evidence" and "challenge".
@@ -1768,7 +2091,7 @@ None, so there is no SQL. Nothing in the MVP needs shared data.
 - Build: `runAI`, cooldown, answers and caught reactions first; then the case writer with its checks and fallback.
 - Files: `src/server/ai.ts`, `prompts.ts`, the ask, challenge, case and daily routes.
 - Check: replies show `source: "gemini"`. A wrong Gemini key gives `"groq"`; both wrong gives `"scripted"`. The game still works each time.
-  Ten new Free Play cases use at least two archetypes, never the same one twice running, and log how often approved details were needed.
+  Ten new Free Play cases use at least four archetypes, never repeating either of the last two, and log how often approved details were needed.
 
 **🔗 I2. Integration: real AI live** *(both)*
 - Set `AI_MODE=on` on Vercel and redeploy. Play three cases on the live site.
@@ -1790,7 +2113,7 @@ None, so there is no SQL. Nothing in the MVP needs shared data.
 ### Xavi
 
 **X0. Case content on paper** *(no waiting)*
-- Build: read the three archetypes in 6.5 and flag any deduction that feels unfair. Plan incident 2 using the table in 6.5, ideally something real from home.
+- Build: read the six archetypes in 6.5 and flag any deduction that feels unfair. Plan incident 2 using the table in 6.5, ideally something real from home.
 - Check: for each archetype, say in one sentence why the evidence proves the lie.
 
 **X1. Map and walking** *(waits on E1)*
@@ -1816,12 +2139,12 @@ None, so there is no SQL. Nothing in the MVP needs shared data.
 **🔗 I1** *(both, see above)*
 
 **X5. Incident 2 and more details**
-- Build: the second incident with 2 approved sets per archetype, plus a second set per archetype for pizza.
+- Build: the second incident, with solutions covering all six archetypes and 1 approved set for each. Then a second set each for pizza if there's time.
 - Files: `src/content/**`.
-- Check: `npm test` passes; Emma solves the new incident blind in two different archetypes.
+- Check: `npm test` passes; Emma solves the new incident blind in Chain Reaction and False Premise, the two hardest to write.
 
 **X6. The big moment**
-- Build: CAUGHT LYING stamp, panel shake, portraits in 3 moods, sounds.
+- Build: CAUGHT LYING and MISTAKEN stamps, panel shake, portraits in 3 moods, sounds.
 - Files: `CaughtStamp.tsx`, `RoommatePortrait.tsx`, `src/game/sfx.ts`.
 - Check: catch a lie on the live site. It should make someone laugh or gasp.
 
@@ -1836,22 +2159,22 @@ None, so there is no SQL. Nothing in the MVP needs shared data.
 
 ## 9. Timeline
 
-Updated at about 08:10 GMT, two hours after kickoff, when the archetypes were added and before any code was written.
+Updated at about 08:25 GMT, when all six archetypes were added and before any code was written.
 The final two targets are unchanged. "Asked" shows your original targets.
 
 | GMT | Elapsed | Asked | Milestone | Emma | Xavi |
 |---|---|---|---|---|---|
-| 08:45 | 2:30 | 0:30 | Setup done, E1 on `main` | S1–S10, E1 | X0 |
-| 10:00 | 3:45 | 2:00 | **I1: playable, no AI** | E2, E3, E4, E5 (about 20 min each) | X1, X2, X3, X4 (about 20 min each) |
+| 08:55 | 2:40 | 0:30 | Setup done, E1 on `main` | S1–S10, E1 | X0 |
+| 10:05 | 3:50 | 2:00 | **I1: playable, no AI** | E2, E3, E4, E5 (about 18 min each) | X1, X2, X3, X4 (about 18 min each) |
 | 10:35 | 4:20 | 3:00 | **I2: real AI live** | E6 | X5 |
 | 11:05 | 4:50 | 4:00 | **Feature freeze** | E7, then E8 | X6, then X7 |
 | 11:30 | 5:15 | 5:15 | Polished and deployed | E9 | X8 polish |
 | 12:15 | 6:00 | 6:00 | **Submitted** (deadline 12:30) | Devpost form, repo check | Record video, `WRITEUP.md` |
 
 **If we slip:**
-- I1 not done by 10:15: cut X7 to basic colours and ship pizza only. Three archetypes still make it feel varied.
+- I1 not done by 10:15: cut X7 to basic colours and ship pizza only. Six archetypes still make it feel varied.
 - I2 not done by 10:50: let the AI choose the archetype but use approved details, and cut Daily streak and sharing.
-- Never cut: the three archetypes, lie-catching, scripted fallback, the reveal.
+- Never cut: the six archetypes (they are content, already written, and cost no engine time), lie-catching, scripted fallback, the reveal.
 
 After 11:30, change `main` only to fix something broken.
 
@@ -1920,8 +2243,8 @@ You have until the 9 PM house meeting, and every question costs ten minutes. Wal
 collect clues, and ask your roommates anything in your own words. When a quote doesn't match the evidence, put the
 two together and catch them lying. You get one accusation: who, what happened, and why.
 
-Cases come in different kinds. Sometimes everyone has a guilty secret and only one matters. Sometimes the person hiding
-the evidence isn't the one who did it. We never tell you which kind you're in, and learning to spot it is how you improve.
+There are six kinds of case. Sometimes everyone has a guilty secret and only one matters. Sometimes the person hiding
+the evidence isn't the one who did it. Sometimes the crime never happened. We never tell you which kind you're in, and learning to spot it is how you improve.
 
 There's a new Daily Case for everyone each day, and Free Play for "okay, one more".
 
@@ -1934,7 +2257,7 @@ suspicious objects, the terrible excuses. The logic underneath is ours. We desig
 checks every case before you see it, so the AI can surprise you without breaking the mystery.
 
 A roommate's AI isn't told a secret until you've earned it, so it can't be tricked into giving the answer away.
-Automated tests check that every kind of case can be solved, even if you miss a clue.
+Automated tests check that every kind of case can be solved, even if you miss a clue, and that only one answer fits.
 
 ## AI models used
 - Google Gemini 3.5 Flash-Lite: choosing and writing cases, and roommate dialogue
@@ -1946,5 +2269,5 @@ Automated tests check that every kind of case can be solved, even if you miss a 
 Next.js, TypeScript, Phaser, React, Tailwind, shadcn/ui, Zustand, Vercel AI SDK, Vercel, Name.com
 
 ## What's next
-More kinds of puzzle (alibis, chain reactions, crimes that never happened), roommates who remember past cases, and cases based on players' own dorm disasters.
+More kinds of puzzle, roommates who remember past cases, and cases based on players' own dorm disasters.
 ```
