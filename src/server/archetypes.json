@@ -1,0 +1,8 @@
+{
+ "anonymous_evidence":{"operator":"intersection","rule":"Two independent eligibility sets overlap once. Neither identifies an actor alone."},
+ "alibi":{"operator":"window","rule":"Exactly one possible action window is established. Only one person's availability overlaps it. No absence is inferred from a single receipt."},
+ "guilty_secret":{"operator":"traceJoin","rule":"Each person concealed a separate activity. Join their unique trace signatures to the incident signature. Only one signature matches. Give every innocent activity its own locally plausible explanation."},
+ "chain_reaction":{"operator":"precedence","rule":"Three necessary events have distinct actors. Two ordering constraints determine the last actor. Ask explicitly for the trigger."},
+ "cover_up":{"operator":"orderedPair","rule":"A pair of people acted at different times. A second source identifies the later actor among them. Ask for the earlier actor."},
+ "false_premise":{"operator":"identity","rule":"Two apparently identical things have distinct identifiers and histories. Match the original to its actual handler. The apparent history must remain plausible until that match."}
+}
