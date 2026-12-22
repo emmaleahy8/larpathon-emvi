@@ -12,7 +12,7 @@ edits it on `main` and tells Xavi before either of you codes against it.
 |---|---|
 | Who owns the truth | Code. Every archetype's logic is written and tested in advance; the AI can't change it |
 | **Archetypes** | How a case is solved. **All six ship:** Alibi, Guilty Secret, Chain Reaction, Cover-Up, False Premise, Anonymous Evidence |
-| Who decides what | **Code picks the logic first**: incident, solution, casting, clues, lies and what each one proves. **The AI then chooses the archetype** from up to three finished drafts and writes the comic details. It never writes claims, dependencies or solutions |
+| Who decides what | Code picks one graph, cast, trail and solution. The AI writes the incident and labels within those constraints. Code checks the result before play |
 | Fairness | Every wrong Who, What and Why can be ruled out without a confession, and exactly one answer survives |
 | Never the same twice running | Code leaves the last two archetypes played out of the drafts |
 | Telling the player | Never during play. The reveal names the archetype with a one-line tip, so players get better at spotting them |
@@ -264,12 +264,12 @@ Only files in `src/app/api` and `src/server` may import from `src/server` or `sr
 
 ## 5. AI design
 
-Three calls. A full round uses **at most 13**: 1 case writer + 12 questions or successful challenges.
+Three call types. A round uses up to 14 logical requests, including one optional story repair and 12 questions or successful challenges. Provider failover may add network calls.
 Partial and failed challenges are scripted and use none.
 
 | Call | Fires when | Timeout per provider | If everything fails |
 |---|---|---|---|
-| A. Case writer | A case is created | Gemini 10 s, Groq 8 s | Code picks the first draft and an approved detail set |
+| A. Case writer | A case is created | Gemini 12 s, Groq 10 s. Repair uses remaining budget within 25 s | Use the matching approved case |
 | B. Answer | Player sends a question | 5 s | `scriptedReply()` |
 | C. Caught | A challenge succeeds | 5 s | The stage's `breakLine` |
 
@@ -295,15 +295,7 @@ Partial and failed challenges are scripted and use none.
 // file: src/server/prompts.ts (schemas)
 import { z } from "zod";
 
-export const CaseWriterSchema = z.object({
-  /** Id of the draft the AI chose. */
-  choice: z.string(),
-  title: z.string(),
-  intro: z.string(),
-  details: z.array(z.object({ slot: z.string(), text: z.string() })),
-  objectNotes: z.array(z.object({ objectId: z.string(), text: z.string() })),
-  roomNotes: z.array(z.object({ roomId: z.string(), text: z.string() })),
-});
+// See src/server/generated-incident.ts for Call A validation. Locked cases use case-writer.ts.
 
 /** Used by both B (answer) and C (caught). */
 export const ReplySchema = z.object({
@@ -317,9 +309,9 @@ export const ReplySchema = z.object({
 
 #### Story and cast
 
-Temporary names A–D are André, Ben, Cleo and Dina. Use src/lib/cast.ts for display and voice. The legacy IDs are stable save keys. Update fixture strings too if renaming. The six deduction patterns stay separate from the ten comic premises in src/server/narrative.ts.
+Temporary names A–D are André, Ben, Cleo and Dina. Use src/lib/cast.ts for display and voice. The legacy IDs are stable save keys. Update fixture strings too if renaming. The six deduction patterns stay separate from the eight narrative structures and fifteen incident families in src/server/narrative.ts.
 
-Start with a loss the player needs to fix tonight. The seed supplies a grievance, a personal cost and a premise suited to the culprit. The writer knows the culprit and helper's shared past. Use that past to explain a decision without changing anyone's whereabouts. The player should discover a ridiculous consequence behind the original grievance. Keep the revelation in the final summary.
+Show the harm in the opening. Follow the first object to three more rooms using questions tied to physical evidence, then pursue an interrogation lead. Searching remains free in any order. Work backwards from an absurd payoff driven by the culprit, with a planted detail and a discovery that changes the player's interpretation. Use shared history to motivate behaviour without changing alibis.
 
 In generated cases the speaker can change which already unlocked statement comes first. André emphasises timings, Ben offers the smallest admission, Cleo implicates someone else and Dina tries to clear someone. A required next lie always takes priority. The full claim set remains available. Daily, forced and mock routes retain their authored order.
 
@@ -327,9 +319,9 @@ The four mathematical shortlists remain private. Do not show candidate answers o
 
 **Implementation handoff.** Xavi owns Call A in `src/server/case-writer.ts`. Emma supplies the provider adapter and route wiring in E6. See the commented handoff in CLAUDE.md. Keep the synchronous E3 path for AI_MODE=off. Use writeFreeCase or writeDailyCase once per enabled request. The new async entry points return the same SecretCase plus a private detailsSource counter. No API contract changes.
 
-Free Play invents a new incident in a single provider request. The writer gets up to three seeded archetype briefs, without the last two played. Each has a location, theme, code-selected cast, fixed answer indexes, four constraints and required detail slots. Recent generated item IDs inform the avoid list. Pizza and mug are whole-case backups.
+Free Play sends one seeded brief, excluding the two most recent archetypes. It can request one corrected story for a rejected draft within the route budget. A short suffix on the post-game incident ID lets subsequent rounds rotate families, openings, harms, plots and character motivations and avoid the last generated culprit. Legacy IDs still block repeated items. Pizza and mug remain whole-case backups.
 
-The model returns JSON `{choice,story}`. The current prompt and exact field checks live in `src/server/generated-incident.ts`. The story supplies an opening, a required revelation, four actions, four motives, four physical observations, details, confession and three outcomes. Guilty Secret needs a linked verbal slip. False Premise needs a lookalike and its explanation. No model-supplied scoring keys, role assignments or challenge links are accepted.
+The model returns JSON `{choice,story}`. The current prompt and exact field checks live in `src/server/generated-incident.ts`. The story supplies an opening, a required revelation, four actions, four motives, four physical observations, three connecting questions, details, confession and three outcomes. Guilty Secret needs a linked verbal slip. False Premise needs a lookalike and its explanation. No model-supplied scoring keys, role assignments or challenge links are accepted.
 
 Code independently intersects the two action sets and two motive sets. Two extra searchable clues carry the second observations. The engine checks the grid against reachable pre-confession evidence and the original scoring tuple. Server-only CaseSpec.limits holds the mappings. These checks establish structural solvability. Playtest language and clue relevance with real replies.
 
@@ -848,7 +840,7 @@ All are Node runtime with `maxDuration = 30`. Every error is an `ApiError`.
 
 | Route | Input | Output | Behaviour |
 |---|---|---|---|
-| `POST /api/case` | `CreateCaseRequest` | `CaseResponse` | New Free Play case. The AI picks the archetype; see call A. `force` skips that. An unplayable pair is a 400 |
+| `POST /api/case` | `CreateCaseRequest` | `CaseResponse` | New Free Play case. Code picks the archetype; see call A. `force` skips that. An unplayable pair is a 400 |
 | `GET /api/daily?date=YYYY-MM-DD` | Query `date` | `CaseResponse` | Date must be today or yesterday in UTC. Same facts for everyone. CDN-cached |
 | `POST /api/ask` | `AskRequest` | `AskResponse` | Costs 1 action |
 | `POST /api/challenge` | `ChallengeRequest` | `ChallengeResponse` | Costs 1 action, caught or not |
@@ -1764,7 +1756,7 @@ export const pizza: IncidentTemplate = {
 
 1. Seed a random generator: `daily:<date>` for Daily, a random UUID for Free Play.
 2. Choose the case type:
-   - **Free Play:** make up to 3 abstract drafts and let Call A choose and write the incident. Do not restrict the solved indexes to registered outcomes.
+   - **Free Play:** send the first eligible shuffled draft to Call A for writing. Do not restrict the solved indexes to registered outcomes.
    - **Daily:** archetype = (day number − 1) modulo 6 in the order of the table in 6.5, so it changes every day; 2026-12-22 is day 1. The incident and approved set come from the seed.
    - **Forced:** as given, with a seeded approved set.
 3. Pick casting, start time and bonus (50%) from the seed. An approved set brings its own solution.

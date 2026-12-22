@@ -5,7 +5,7 @@ import { compileIncident, incidentDraft, incidentSystem } from "./generated-inci
 import { seededRandom } from "./random";
 
 // Xavi owns Call A. E6 supplies one server-only transport. Never send the prompt to a client.
-export type CaseWriter = (input: { system: string; prompt: string }) => Promise<unknown>;
+export type CaseWriter = (input: { system: string; prompt: string; repairMs?: number }) => Promise<unknown>;
 export type WriterResult = {
   secret: SecretCase;
   detailsSource: "approved" | "generated";
@@ -61,24 +61,40 @@ export async function writeFreeCase(request: CreateCaseRequest, seed: string, wr
     const spec = approvedSpec(request.force.archetypeId,request.force.incidentId,random);
     return locked(spec,checkedCase(spec,identity,random),writer);
   }
-  const backups = freeDrafts(request.recent,random);
-  const drafts = backups.map(base => incidentDraft(base,seed+":"+base.archetype.id));
+  // Commit to one seeded graph before calling the writer. No competing briefs or
+  // chance for the model to favour whichever pattern is easiest to describe.
+  const base = freeDrafts(request.recent,random)[0];
   const recent = request.recent.map(r=>r.incidentId);
-  const avoid = recent.filter(id=>/^new_[a-z0-9]{1,40}$/.test(id)).map(id=>id.slice(4));
-  const prompt = JSON.stringify({drafts:drafts.map(d=>d.brief),avoid});
-  let data;
+  const draft = incidentDraft(base,seed+":"+base.archetype.id,recent);
+  const avoid = recent.map(id=>id.split("~")[0]).filter(id=>/^new_[a-z0-9]{1,40}$/.test(id)).map(id=>id.slice(4));
+  const input = {drafts:[draft.brief],avoid};
+  const started = Date.now();
   try {
-    data = record(await writer({system:incidentSystem,prompt}));
+    let prompt = JSON.stringify(input);
+    let repairMs: number | undefined;
+    for (let attempt=0;attempt<2;attempt++) {
+      const data = record(await writer({system:incidentSystem,prompt,repairMs}));
+      if (data.choice!==draft.brief.id || !data.story) break;
+      let issue = "";
+      // Some writers put the pattern-specific block beside story. Move only
+      // that expected block, never merge arbitrary model fields into a case.
+      const block = draft.brief.id==="false_premise" ? "decoy" : draft.brief.id==="guilty_secret" ? "slip" : undefined;
+      const story = {...record(data.story)};
+      if (block && !story[block] && data[block]) story[block] = data[block];
+      const result = compileIncident(draft,story,identity,recent,reason=>{issue=reason;});
+      if (result) return {secret:result.secret,detailsSource:"generated"};
+      // Only retry fixable writer errors. Transport exhaustion, repeats and
+      // graph validation failures go directly to the matching approved case.
+      if (attempt || !issue) break;
+      repairMs = Math.min(12_000,25_000-(Date.now()-started));
+      if (repairMs<5_000) break;
+      prompt = JSON.stringify({...input,repair:"Return corrected full JSON. Keep the story. "+issue,previous:story});
+      if (prompt.length>18_000) break;
+    }
   } catch {
-    data = {};
+    // The transport already tries both providers. Never mix partial stories.
   }
-  const selected = drafts.find(d=>d.brief.id===data.choice);
-  if (selected) {
-    const result = compileIncident(selected,data.story,identity,recent);
-    if (result) return {secret:result.secret,detailsSource:"generated"};
-  }
-  // Never combine the failed story with an approved case.
-  return {secret:checkedCase(selected?.base ?? backups[0],identity,random),detailsSource:"approved"};
+  return {secret:checkedCase(base,identity,random),detailsSource:"approved"};
 }
 
 export function writeDailyCase(dateKey: string, writer: CaseWriter) {
