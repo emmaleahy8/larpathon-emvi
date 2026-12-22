@@ -1,10 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { PaperButton } from "@/components/notebook/parts";
 import { playSfx } from "@/game/sfx";
 import { ROOMMATES } from "@/lib/constants";
+import { saveDaily, shareText } from "@/lib/daily";
 import { useGameStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import type { HandleChoice } from "@/lib/types";
@@ -24,6 +25,36 @@ function Card({ title, children }: { title?: string; children: ReactNode }) {
   );
 }
 
+/** Records the first finish of a Daily Case and offers it as text to share. */
+function Share() {
+  const [status, setStatus] = useState<string | null>(null);
+
+  async function copy() {
+    const { reveal, case: gameCase, actionsLeft } = useGameStore.getState();
+    if (!reveal || !gameCase?.dateKey) return;
+    const result = saveDaily(gameCase.dateKey, {
+      score: reveal.score.total, rank: reveal.rank, liesCaught: reveal.liesCaught,
+      liesTotal: reveal.liesTotal, secrets: reveal.secretsFound.length, actionsLeft,
+    });
+    const text = shareText(gameCase.dateKey, result, window.location.origin);
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus("Copied. Go and gloat.");
+    } catch {
+      setStatus(text);
+    }
+  }
+
+  return (
+    <div className="text-center">
+      <PaperButton onClick={copy} className="border-paper px-4 py-2 text-sm text-paper hover:bg-paper/10">
+        Share result
+      </PaperButton>
+      {status && <p className="mt-2 text-sm text-paper">{status}</p>}
+    </div>
+  );
+}
+
 export function RevealScreen() {
   const reveal = useGameStore((state) => state.reveal);
   const gameCase = useGameStore((state) => state.case);
@@ -35,6 +66,15 @@ export function RevealScreen() {
   useEffect(() => {
     if (solved !== undefined) playSfx(solved ? "win" : "lose");
   }, [solved]);
+
+  useEffect(() => {
+    const { case: finished, actionsLeft } = useGameStore.getState();
+    if (!reveal || !finished?.dateKey) return;
+    saveDaily(finished.dateKey, {
+      score: reveal.score.total, rank: reveal.rank, liesCaught: reveal.liesCaught,
+      liesTotal: reveal.liesTotal, secrets: reveal.secretsFound.length, actionsLeft,
+    });
+  }, [reveal]);
 
   if (!reveal || !gameCase) return null;
 
@@ -133,6 +173,8 @@ export function RevealScreen() {
           </div>
           {choice && <p className="mt-3">{reveal.outcomes[choice]}</p>}
         </Card>
+
+        {gameCase.dateKey && <Share />}
 
         <footer className="flex items-center justify-center gap-4">
           <button
