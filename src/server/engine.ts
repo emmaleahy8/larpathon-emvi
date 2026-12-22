@@ -1,3 +1,4 @@
+import { personalise } from "./narrative";
 import { archetypes, bonusSecret } from "@/content/archetypes";
 import { incidents } from "@/content/incidents";
 import { OBJECTS, ROOMMATES, ROOMS, SLOTS } from "@/lib/constants";
@@ -22,6 +23,8 @@ export interface CaseSpec {
   incident: IncidentTemplate;
   /** Index into incident.solutions. */
   solution: number;
+  /** Free Play only. Evidence constraints stay server-side. */
+  limits?: Record<string, { axis: "what" | "why"; options: string[]; observation: string }>;
   details: DetailSet;
   casting: Casting;
   /** Minutes after midnight. */
@@ -169,6 +172,7 @@ export function buildCase(spec: CaseSpec, identity: CaseIdentity, random: Random
         bonusSecret.stage,
       ];
     }
+    if (spec.limits) stages = stages.map(stage => personalise(stage, casting[role]));
     return stages.map((stage) => ({
       ...stage,
       stance: fill(stage.stance),
@@ -239,4 +243,3 @@ export function createDailyCase(dateKey: string): SecretCase {
   const random = seededRandom(`daily:${dateKey}`);
   return checkedCase(dailySpec(dateKey, random), { caseId: `daily-${dateKey}`, mode: "daily", dateKey }, random);
 }
-

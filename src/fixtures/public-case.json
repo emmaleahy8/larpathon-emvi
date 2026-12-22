@@ -11,18 +11,18 @@
       {"id": "k_mark", "objectId": "fridge", "title": "The scene", "text": "Eight neatly gnawed crusts, stacked like firewood. Beside it is a fresh mark. Its shape would fit a dented protein shaker."},
       {"id": "k_why", "objectId": "sink", "title": "Another detail", "text": "The label with your name has soaked off and stuck to the sink. Nobody could have known whose pizza it was."},
       {"id": "k_hidden", "objectId": "kitchen_bin", "title": "Hidden evidence", "text": "Pushed right to the bottom: an empty pizza box, wrapped in layer after layer of dinosaur wrapping paper. Somebody hid this."},
-      {"id": "k_photo", "objectId": "shared_tablet", "title": "Accidental photo", "text": "The tablet took a photo by itself at 18:15. Rohan is walking into the kitchen."},
+      {"id": "k_photo", "objectId": "shared_tablet", "title": "Accidental photo", "text": "The tablet took a photo by itself at 18:15. Ben is walking into the kitchen."},
       {"id": "k_wrap", "objectId": "dev_bed", "title": "Leftover material", "text": "Tucked out of sight: more dinosaur wrapping paper."},
       {"id": "k_belonging", "objectId": "bathroom_cabinet", "title": "Hastily washed", "text": "Still wet: a dented protein shaker, with a fresh scrape on the bottom. No name on it."},
-      {"id": "k_alibi", "objectId": "kabir_desk", "title": "Library slip", "text": "Kabir's library slip. In at 17:40, out at 18:40."}
+      {"id": "k_alibi", "objectId": "kabir_desk", "title": "Library slip", "text": "Cleo's library slip. In at 17:40, out at 18:40."}
     ],
     "objectNotes": {
       "arjun_gym_bag": "One towel. It has seen things.",
       "arjun_bin": "Mostly empty protein bar wrappers.",
       "rohan_desk": "Three energy drinks, all half finished.",
       "rohan_bin": "Full. It has been full since October.",
-      "kabir_bookshelf": "Alphabetical, by author he disagrees with.",
-      "dev_plant": "Its name is Susan. There is a label.",
+      "kabir_bookshelf": "Yearbooks with removable friendship tabs.",
+      "dev_plant": "She agreed to plant-sit in October. It is now a tree.",
       "laundry_basket": "Nobody claims the damp sock.",
       "sofa": "You find a coin and a crisp. You keep the coin.",
       "your_desk": "Exactly as you left it. You think.",
@@ -30,12 +30,12 @@
       "your_bed": "Unmade, but unmade by you."
     },
     "roomNotes": {
-      "arjun_room": "It smells of protein powder and determination.",
-      "rohan_room": "Lit entirely by monitors. The curtains have given up.",
+      "arjun_room": "A framed personal best. The record is for falling asleep.",
+      "rohan_room": "A pulley runs from the bed to a second, slightly nearer bed.",
       "bathroom": "Five toothbrushes. Nobody is sure about the fifth.",
       "living_room": "The scene of many arguments about the remote.",
-      "kabir_room": "Books stacked by how much they impress visitors.",
-      "dev_room": "Suspiciously tidy. There is a welcome mat.",
+      "kabir_room": "Two party guest lists. One is marked Safe to Screenshot.",
+      "dev_room": "A half-written resignation from a committee she never joined.",
       "kitchen": "A place of hope, and then of dishes.",
       "your_room": "Yours. Or so you thought."
     },

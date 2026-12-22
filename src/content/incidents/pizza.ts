@@ -100,6 +100,13 @@ export const pizza: IncidentTemplate = {
       belonging: "a dented protein shaker",
       errand: "warming up my slippers in the microwave",
       motive: "The label had fallen off. I thought it was the one I'd ordered.",
+    } }, { solution: 2, details: {
+      ...bonus,
+      remains: "a stack of sauce-soaked paper towels",
+      wrapping: "a map of the night bus network",
+      belonging: "a miniature metal trophy",
+      errand: "freezing grapes for my pet rock",
+      motive: "I was shutting the fridge. I had no idea the box was about to fall.",
     } }],
     false_premise: [{ solution: 3, details: {
       ...bonus,

@@ -1,0 +1,42 @@
+[
+  {
+    "id": "pizza",
+    "title": "The Missing Pizza",
+    "intro": "Your labelled pizza P71 is gone."
+  },
+  {
+    "id": "print",
+    "title": "The Paper Trail",
+    "intro": "Your entire pack of printer paper disappeared. The pack had a unique batch tag R44."
+  },
+  {
+    "id": "hoodie",
+    "title": "The Hoodie Heist",
+    "intro": "Your limited edition hoodie H27 is missing from the drying rack."
+  },
+  {
+    "id": "poster",
+    "title": "Gone With the Wall",
+    "intro": "Your signed poster P13 is missing from the lounge."
+  },
+  {
+    "id": "sink",
+    "title": "The Indoor Pool",
+    "intro": "Water spilled over the sink. Who started the flow that flooded the kitchen?"
+  },
+  {
+    "id": "shelf",
+    "title": "Shelf Destruction",
+    "intro": "The lounge shelf collapsed. Who added the final load that brought it down?"
+  },
+  {
+    "id": "mug",
+    "title": "The Great Mugging",
+    "intro": "Your favourite mug is in pieces. Who broke it?"
+  },
+  {
+    "id": "headphones",
+    "title": "A Sound Repair",
+    "intro": "Your headphones have snapped. Who caused the break?"
+  }
+]

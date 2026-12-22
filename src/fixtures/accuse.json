@@ -18,11 +18,11 @@
     "what": "Someone ate it",
     "why": "An honest mix-up"
   },
-  "summary": "It was Arjun, at 18:05. Dev found the aftermath and hid it to avoid a fight. Rohan saw that, and lied about being there.",
+  "summary": "It was André, at 18:05. Dina found the aftermath and hid it to avoid a fight. Ben saw that, and lied about being there.",
   "timeline": [
-    {"time": "17:40", "text": "Kabir is at the library. Everything is still fine."},
-    {"time": "18:05", "text": "Arjun does it, and leaves a mark."},
-    {"time": "18:15", "text": "Dev hides the evidence. Rohan walks in."},
+    {"time": "17:40", "text": "Cleo is at the library. Everything is still fine."},
+    {"time": "18:05", "text": "André does it, and leaves a mark."},
+    {"time": "18:15", "text": "Dina hides the evidence. Ben walks in."},
     {"time": "18:40", "text": "You find out. Nobody knows anything."}
   ],
   "missedClueIds": [
@@ -40,8 +40,8 @@
   "incidentId": "pizza",
   "wrongAccusedLine": null,
   "outcomes": {
-    "private_chat": "You talk to Arjun alone. There is an apology, a replacement pizza and a label maker. The house is calm.",
-    "group_chat": "You post the full case file to the group chat. Arjun leaves the group. Kabir adds them back with a heart.",
+    "private_chat": "You talk to André alone. There is an apology, a replacement pizza and a label maker. The house is calm.",
+    "group_chat": "You post the full case file to the group chat. André leaves the group. Cleo adds them back with a heart.",
     "let_it_go": "You say nothing. Two days later there is a pizza in the fridge with your name on it, underlined twice."
   }
 }
