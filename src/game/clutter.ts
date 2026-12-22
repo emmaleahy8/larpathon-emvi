@@ -133,10 +133,6 @@ const controller: Draw = (g, x, y) => {
   box(g, C.red, x + 9, y + 2, 2, 2);
   box(g, C.cream, x + 3, y + 2, 2, 2);
 };
-const cushion = (color: number): Draw => (g, x, y) => {
-  chunk(g, color, x, y, 13, 11);
-  box(g, C.cream, x + 5, y + 4, 3, 3, 0.7);
-};
 const books: Draw = (g, x, y) => {
   chunk(g, BLUE, x, y + 4, 15, 6);
   chunk(g, C.red, x + 1, y, 13, 5);
@@ -201,13 +197,11 @@ const FLAT: [RoomId, number, number, Draw][] = [
   ["kabir_room", 40, 2, photo],
   ["kabir_room", 50, 5, photo],
   ["kabir_room", 60, 2, photo],
-  ["kabir_room", 72, 2, paper],
-  ["kabir_room", 82, 3, paper],
   ["kabir_room", 152, 2, poster(PINK, 16, 13)],
   ["kabir_room", 172, 3, poster(C.red, 13, 11)],
   ["kabir_room", 192, 2, poster(PINK, 13, 12, C.line)],
   ["kabir_room", 148, 17, fairyLights(64)],
-  ["kabir_room", 58, 62, matt(PINK, 44, 24)],
+  ["kabir_room", 82, 38, matt(PINK, 32, 16)],
   ["kabir_room", 106, 98, heel(C.red)],
   ["kabir_room", 116, 101, heel(C.red)],
   ["kabir_room", 130, 96, heel(BLACK)],
@@ -266,30 +260,6 @@ const FLAT: [RoomId, number, number, Draw][] = [
   ["bathroom", 20, 92, bottle(ORANGE)],
   ["bathroom", 208, 66, sock(GREY)],
 
-  // Living room.
-  ["living_room", 26, -14, poster(C.red, 16, 13)],
-  ["living_room", 48, -13, poster(BLUE, 13, 11)],
-  ["living_room", 66, -15, poster(C.mustard, 18, 14, C.line)],
-  ["living_room", 90, -13, photo],
-  ["living_room", 160, -14, calendar],
-  ["living_room", 188, -15, poster(PURPLE, 15, 14)],
-  ["living_room", 210, -13, poster(C.leaf, 13, 11)],
-  ["living_room", 300, -14, poster(ORANGE, 17, 13)],
-  ["living_room", 322, -13, photo],
-  ["living_room", 334, -15, photo],
-  ["living_room", 228, 1, fairyLights(120)],
-  ["living_room", 204, 62, cushion(C.leaf)],
-  ["living_room", 318, 94, cushion(C.mustard)],
-  ["living_room", 262, 96, controller],
-  ["living_room", 280, 100, cable(36)],
-  ["living_room", 216, 104, pizzaBox],
-  ["living_room", 110, 66, can(C.red)],
-  ["living_room", 108, 80, sock(PINK)],
-  ["living_room", 352, 66, magazine],
-  ["living_room", 362, 100, crumbs],
-  ["living_room", 76, 100, bag(CARD)],
-  ["living_room", 40, 96, can(C.leaf)],
-
   // Kitchen: a rota nobody reads and recycling nobody takes out.
   ["kitchen", 30, -14, calendar],
   ["kitchen", 56, -13, note(PASTA)],
@@ -312,16 +282,17 @@ const FLAT: [RoomId, number, number, Draw][] = [
 const TOPS: { room: RoomId; base: number; x: number; y: number; draw: Draw }[] = [
   { room: "rohan_room", base: 60, x: 150, y: 41, draw: spaghetti },
   { room: "rohan_room", base: 60, x: 170, y: 42, draw: can(C.leaf) },
-  { room: "kabir_room", base: 110, x: 59, y: 93, draw: bottle(PINK) },
-  { room: "kabir_room", base: 110, x: 68, y: 96, draw: bottle(PURPLE) },
-  { room: "kabir_room", base: 110, x: 86, y: 97, draw: mug(C.cream) },
+  { room: "kabir_room", base: 32, x: 85, y: 15, draw: bottle(PINK) },
+  { room: "kabir_room", base: 32, x: 91, y: 18, draw: bottle(PURPLE) },
+  { room: "kabir_room", base: 32, x: 104, y: 19, draw: mug(C.cream) },
+  { room: "kabir_room", base: 36, x: 170, y: 19, draw: paper },
+  { room: "kabir_room", base: 36, x: 200, y: 20, draw: paper },
   { room: "dev_room", base: 92, x: 180, y: 74, draw: paper },
   { room: "dev_room", base: 92, x: 190, y: 76, draw: mug(C.leaf) },
   { room: "living_room", base: 50, x: 249, y: 34, draw: pizzaBox },
   { room: "living_room", base: 50, x: 270, y: 35, draw: can(C.red) },
   { room: "living_room", base: 78, x: 62, y: 52, draw: books },
   { room: "living_room", base: 78, x: 80, y: 56, draw: mug(BLUE) },
-  { room: "living_room", base: 90, x: 272, y: 61, draw: garment(PURPLE) },
   { room: "living_room", base: 78, x: 398, y: 50, draw: tub },
   { room: "living_room", base: 78, x: 424, y: 56, draw: mug(PINK) },
   { room: "kitchen", base: 24, x: 30, y: 6, draw: note(C.water) },
@@ -340,7 +311,7 @@ export function drawClutter(g: G) {
     draw(g, p.x, p.y);
   }
   // Extra pools of light: fairy lights and the dresser mirror.
-  glow(g, ROOM_RECTS.kabir_room.x + 70, ROOM_RECTS.kabir_room.y + 90, 50);
+  glow(g, ROOM_RECTS.kabir_room.x + 98, ROOM_RECTS.kabir_room.y + 30, 50);
 }
 
 export const tops = TOPS.map(({ room, base, x, y, draw }) => {
@@ -365,7 +336,6 @@ const screen = (room: RoomId, x: number, y: number, w: number) => (g: G, tick: n
 
 /** Small movements that make the flat feel occupied. `tick` goes up a few times a second. */
 export const ambient: { depth: number; draw: (g: G, tick: number) => void }[] = [
-  { depth: -0.5, draw: bulbs("living_room", 228, 1, 120) },
   { depth: ROOM_RECTS.kabir_room.y + 18, draw: bulbs("kabir_room", 148, 17, 64) },
   { depth: ROOM_RECTS.living_room.y + 18.6, draw: screen("living_room", 247, 4, 34) },
   { depth: 1001, draw: screen("rohan_room", 44, 6, 18) },

@@ -232,10 +232,9 @@ const PIECES: Record<FurnitureKind, (g: G, x: number, y: number, w: number, h: n
     box(g, C.mustard, x + 4, y + 4, 3, 6);
   },
   chair: (g, x, y, w, h, color) => {
-    chunk(g, color, x, y - 6, w, 9);
-    chunk(g, color, x, y + 2, w, h - 2);
-    box(g, C.line, x + 2, y + h, 2, 3);
-    box(g, C.line, x + w - 4, y + h, 2, 3);
+    for (const dx of [2, w - 4]) box(g, C.line, x + dx, y + h, 2, 3);
+    chunk(g, color, x, y - 4, w, h);
+    chunk(g, color, x - 1, y + 3, w + 2, h - 1);
   },
   beanbag: (g, x, y, w, h, color) => {
     chunk(g, color, x + 3, y - 5, w - 6, h);
@@ -270,12 +269,12 @@ const PIECES: Record<FurnitureKind, (g: G, x: number, y: number, w: number, h: n
     chunk(g, C.water, x + 8, y - 3, 8, 5);
   },
   sofa: (g, x, y, w, h) => {
-    chunk(g, 0x8a3f34, x, y - 8, w, 18);
-    chunk(g, 0xb4574a, x + 4, y + 6, w - 8, h - 6);
-    box(g, C.line, x + w / 2, y + 7, 1, h - 8);
-    chunk(g, 0x8a3f34, x - 3, y + 1, 10, h);
-    chunk(g, 0x8a3f34, x + w - 7, y + 1, 10, h);
-    chunk(g, C.mustard, x + 9, y + 1, 13, 10);
+    chunk(g, 0xb4574a, x + 3, y - 8, w - 6, 18);
+    box(g, C.line, x + w / 2, y - 7, 1, 14);
+    chunk(g, C.mustard, x + 9, y - 6, 13, 10);
+    chunk(g, 0x8a3f34, x, y + 6, w, h - 4);
+    chunk(g, 0x8a3f34, x - 3, y - 4, 10, h + 6);
+    chunk(g, 0x8a3f34, x + w - 7, y - 4, 10, h + 6);
   },
   tv: (g, x, y, w, h) => {
     chunk(g, C.woodDark, x, y + 4, w, h - 4);
@@ -302,9 +301,6 @@ const PIECES: Record<FurnitureKind, (g: G, x: number, y: number, w: number, h: n
     chunk(g, C.leaf, x + 1, y - 6, 7, 7);
     chunk(g, 0xb4574a, x + 1, y + 1, w - 2, h - 1);
   },
-  shoes: (g, x, y, w) => {
-    for (let dx = 0; dx < w - 8; dx += 10) chunk(g, [C.red, C.cream, C.steelDark, C.mustard][dx / 10], x + dx, y + 3, 8, 6);
-  },
   lamp: (g, x, y, w, h) => {
     box(g, C.line, x + w / 2 - 1, y - 14, 2, h + 12);
     chunk(g, C.line, x + 1, y + h - 3, w - 2, 3);
@@ -330,25 +326,13 @@ const PIECES: Record<FurnitureKind, (g: G, x: number, y: number, w: number, h: n
   },
   dresser: (g, x, y, w, h) => {
     // A lit mirror, then the table with drawers.
-    chunk(g, C.pink, x + 9, y - 24, w - 18, 24);
-    chunk(g, C.water, x + 12, y - 21, w - 24, 19);
-    box(g, C.cream, x + 15, y - 18, 3, 9, 0.8);
-    for (const dy of [-21, -14, -7]) for (const dx of [6, w - 10]) chunk(g, 0xffe29a, x + dx, y + dy, 4, 4);
+    chunk(g, C.pink, x + 4, y - 24, w - 8, 24);
+    chunk(g, C.water, x + 7, y - 21, w - 14, 19);
+    box(g, C.cream, x + 9, y - 18, 2, 9, 0.8);
+    for (const dy of [-21, -14, -7]) for (const dx of [2, w - 6]) chunk(g, 0xffe29a, x + dx, y + dy, 4, 4);
     chunk(g, C.white, x, y, w, h);
     box(g, C.line, x + 1, y + 6, w - 2, 1);
-    for (const dx of [9, w - 13]) box(g, C.pink, x + dx, y + 9, 4, 2);
-  },
-  airer: (g, x, y, w, h) => {
-    for (const dx of [2, w - 4]) box(g, C.line, x + dx, y - 8, 2, h + 8);
-    box(g, C.steel, x, y - 9, w, 2);
-    box(g, C.steel, x, y - 2, w, 2);
-    chunk(g, C.red, x + 4, y - 9, 9, 13);
-    chunk(g, C.white, x + 15, y - 9, 7, 9);
-    chunk(g, C.water, x + 24, y - 9, 11, 15);
-  },
-  cone: (g, x, y, w, h) => {
-    chunk(g, 0xe8833a, x, y + h - 4, w, 4);
-    for (let i = 0; i < 5; i++) box(g, i === 2 ? C.cream : 0xe8833a, x + 2 + i / 2, y + h - 7 - i * 3, w - 4 - i, 3);
+    for (const dx of [5, w - 9]) box(g, C.pink, x + dx, y + 9, 4, 2);
   },
   wardrobe: (g, x, y, w, h) => {
     chunk(g, C.wood, x, y - 14, w, h + 14);
@@ -393,11 +377,11 @@ const DETAILS: Partial<Record<FurnitureKind, (g: G, x: number, y: number, w: num
     box(g, C.line, x + 4, y + h - 9, w - 12, 1, 0.3);
   },
   sofa: (g, x, y, w, h) => {
-    for (const dx of [w / 3, (w * 2) / 3]) box(g, C.line, x + dx, y - 6, 1, 12, 0.45);
-    for (let dx = 8; dx < w - 8; dx += 7) box(g, 0xffffff, x + dx, y - 3, 1, 1, 0.4);
-    box(g, C.cream, x + 12, y + 4, 7, 1);
-    chunk(g, C.water, x + w - 22, y + 1, 12, 9);
-    for (const dx of [-1, w - 3]) box(g, C.line, x + dx, y + h + 1, 4, 2);
+    // Seams and buttons on the back of it, which is what faces you.
+    for (const dx of [w / 3, (w * 2) / 3]) box(g, C.line, x + dx, y + 8, 1, h - 7, 0.45);
+    for (let dx = 12; dx < w - 10; dx += 9) box(g, 0xffffff, x + dx, y + 12, 1, 1, 0.4);
+    chunk(g, C.water, x + w - 22, y - 6, 12, 10);
+    for (const dx of [-1, w - 3]) box(g, C.line, x + dx, y + h + 2, 4, 2);
   },
   table: (g, x, y, w, h) => {
     for (let dx = 5; dx < w - 12; dx += 17) box(g, C.line, x + dx + 8, y + h - 9, 9, 1, 0.25);
@@ -496,9 +480,8 @@ const DETAILS: Partial<Record<FurnitureKind, (g: G, x: number, y: number, w: num
     box(g, C.line, x + 3, y + 1, w - 6, 1, 0.5);
     box(g, C.steel, x + w - 7, y, 2, 3);
   },
-  chair: (g, x, y, w) => {
-    box(g, C.line, x + 3, y - 3, w - 6, 1, 0.35);
-    box(g, 0xffffff, x + 4, y + 4, w - 9, 1, 0.3);
+  chair: (g, x, y, w, h) => {
+    for (let dx = 4; dx < w - 3; dx += 4) box(g, C.line, x + dx, y + 5, 1, h - 6, 0.35);
   },
   basket: (g, x, y, w, h) => {
     for (const dy of [4, 9]) box(g, C.woodDark, x + 1, y + Math.min(dy, h - 3), w - 2, 1);
