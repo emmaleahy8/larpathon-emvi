@@ -1,4 +1,4 @@
-# It Wasn't Me
+# Bad Roommates
 
 Living in a shared dorm means your food vanishes, the sink fills up, and everyone says "it wasn't me".
 Our game turns that into a detective case: search the dorm, question four AI roommates, use evidence to

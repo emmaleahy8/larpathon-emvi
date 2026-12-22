@@ -6,7 +6,7 @@ const inter = Inter({ variable: "--font-inter", subsets: ["latin"] });
 const specialElite = Special_Elite({ variable: "--font-special-elite", subsets: ["latin"], weight: "400" });
 
 export const metadata: Metadata = {
-  title: "It Wasn't Me",
+  title: "Bad Roommates",
   description: "A detective game about shared-dorm life, where four AI roommates all say it wasn't them.",
 };
 

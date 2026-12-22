@@ -9,7 +9,7 @@ import type {
 
 const ROOMMATE_IDS = Object.keys(ROOMMATES) as RoommateId[];
 const NEXT_MARK: Record<Mark, Mark> = { blank: "maybe", maybe: "no", no: "yes", yes: "blank" };
-const RECENT_KEY = "iwm.recent.v1";
+const RECENT_KEY = "br.recent.v1";
 
 type Recent = CreateCaseRequest["recent"];
 
