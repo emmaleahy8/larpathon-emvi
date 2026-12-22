@@ -1,6 +1,6 @@
 @AGENTS.md
 
-# It Wasn't Me
+# Bad Roommates
 
 Read PLAN.md before doing anything. It is the source of truth, and section 6 holds the contracts.
 

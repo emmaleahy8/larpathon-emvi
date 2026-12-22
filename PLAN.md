@@ -1,4 +1,4 @@
-# It Wasn't Me: Build Plan
+# Bad Roommates: Build Plan
 
 A comic detective game about shared-dorm life. Something of yours is gone, four AI roommates all say
 "it wasn't me", and you have 12 questions to break their stories.
@@ -60,9 +60,9 @@ Run in PowerShell. Pause OneDrive syncing first: the repo is in a OneDrive folde
 S3, from the repo root **on `main`** (`git switch main` first; setup and E1 go straight to `main`). `create-next-app` won't scaffold over our files, so it goes in a sibling folder first:
 
 ```powershell
-npx create-next-app@16.5.3 ..\iwm-tmp --ts --tailwind --eslint --app --src-dir --import-alias "@/*" --use-npm --disable-git --skip-install --no-agent-feedback --yes
-robocopy ..\iwm-tmp . /E /XF README.md
-Remove-Item -Recurse -Force ..\iwm-tmp
+npx create-next-app@16.5.3 ..\br-tmp --ts --tailwind --eslint --app --src-dir --import-alias "@/*" --use-npm --disable-git --skip-install --no-agent-feedback --yes
+robocopy ..\br-tmp . /E /XF README.md
+Remove-Item -Recurse -Force ..\br-tmp
 npm install
 npm install phaser@4.3.0 zustand ai @ai-sdk/google @ai-sdk/groq zod
 npm install -D vitest @types/node@24
@@ -213,7 +213,7 @@ flowchart LR
 | Archetype, solution, lies, stages, actions left, chat history for the AI | Encrypted token, readable only by the server |
 | Clues found, quotes, grid marks, chats shown, current room | Zustand store |
 | Player position, camera tween | Phaser scene |
-| Streak, daily results, recent case types | `localStorage` keys `iwm.daily.v1`, `iwm.recent.v1` (last 5 finished cases) |
+| Streak, daily results, recent case types | `localStorage` keys `br.daily.v1`, `br.recent.v1` (last 5 finished cases) |
 
 Accepted limits: a refresh restarts the case, and a determined player could replay an old token. There's no leaderboard to cheat.
 Clue text is sent at the start and could be read in dev tools; that's fine because no single clue gives the answer.
@@ -325,7 +325,7 @@ Code prepares everything that must be right; the AI then chooses and decorates.
 System:
 
 ```
-You are the case writer for "It Wasn't Me", a comic detective game that treats petty dorm
+You are the case writer for "Bad Roommates", a comic detective game that treats petty dorm
 disputes like serious crimes. British-style deadpan, absurdly specific, family friendly.
 
 You receive case drafts. The logic of each is finished and correct. You choose one and fill
@@ -397,7 +397,7 @@ For Daily Cases and forced cases, code sends a single draft and ignores `choice`
 System:
 
 ```
-You are {name}, a roommate being questioned in the comic detective game "It Wasn't Me".
+You are {name}, a roommate being questioned in the comic detective game "Bad Roommates".
 Another roommate, the player, is investigating: {incident}
 
 WHO YOU ARE
@@ -1186,6 +1186,8 @@ Archetypes never mention pizza, and incidents never mention who lies. That's wha
 | `src/content/incidents/*.ts` | `IncidentTemplate`: item, place, options, solutions, approved details | 2, then a third |
 
 Each folder has an `index.ts` that exports a list.
+
+**Since step E1 the files in `src/content/` are the real version.** The copies below are the starting point; edit the files.
 
 **Placeholders**
 
@@ -2036,9 +2038,9 @@ None, so there is no SQL. Nothing in the MVP needs shared data.
 
 ### 6.9 Daily Case and sharing
 - The date is UTC. Replays are allowed; only the first finished result counts for the streak and sharing.
-- `iwm.daily.v1`: `{ lastDate: string, streak: number, best: number, results: Record<string, { score: number, rank: Rank, liesCaught: number, liesTotal: number, actionsLeft: number }> }`.
+- `br.daily.v1`: `{ lastDate: string, streak: number, best: number, results: Record<string, { score: number, rank: Rank, liesCaught: number, liesTotal: number, actionsLeft: number }> }`.
   The streak goes up if `lastDate` was yesterday; otherwise it becomes 1.
-- Share text: `It Wasn't Me, Daily #1: rank A (76), 3/3 lies caught, 1 house secret, 3 questions to spare. <url>`. It never contains the answer or the archetype.
+- Share text: `Bad Roommates, Daily #1: rank A (76), 3/3 lies caught, 1 house secret, 3 questions to spare. <url>`. It never contains the answer or the archetype.
 
 ## 7. Work split
 
@@ -2193,7 +2195,7 @@ E1 saves this as `CLAUDE.md`, next to the `AGENTS.md` that the scaffold generate
 ```md
 @AGENTS.md
 
-# It Wasn't Me
+# Bad Roommates
 
 Read PLAN.md before doing anything. It is the source of truth, and section 6 holds the contracts.
 
@@ -2232,7 +2234,7 @@ npm run dev | npm test | npm run typecheck | npm run lint | npm run build
 E1 saves this draft as `WRITEUP.md`. Xavi finishes it; check every claim against the final build.
 
 ```md
-# It Wasn't Me
+# Bad Roommates
 
 Living in a shared dorm means your food vanishes, the sink fills up, and everyone says "it wasn't me".
 Our game turns that into a detective case: search the dorm, question four AI roommates, use evidence to

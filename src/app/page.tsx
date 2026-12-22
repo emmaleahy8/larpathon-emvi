@@ -4,7 +4,7 @@ import Link from "next/link";
 export default function HomePage() {
   return (
     <main className="flex min-h-dvh flex-col items-center justify-center gap-6 p-8 text-center">
-      <h1 className="font-heading text-5xl">It Wasn&apos;t Me</h1>
+      <h1 className="font-heading text-5xl">Bad Roommates</h1>
       <p>Something of yours is gone. Nobody did it.</p>
       <nav className="flex gap-4">
         <Link className="rounded-lg bg-mustard px-4 py-2 text-ink" href="/play?mode=daily">Daily Case</Link>
