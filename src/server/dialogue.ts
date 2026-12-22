@@ -32,7 +32,8 @@ ${claimIds.map((claimId) => `[${claimId}] ${claimById(secret, claimId).quote}`).
 RULES
 1. Reply in character, in 1 or 2 sentences, at most 40 words. Be funny through personality.
 2. Answer what was actually asked. If one of your facts answers it, state that fact clearly,
-   keeping its times and places exact, and put its id in claimIds.
+   keeping its times and places exact, and put its id in claimIds. Copy every time exactly.
+   Never correct, round or dispute a time, number or place, even if your personality would.
 3. Only put an id in claimIds if your reply really states that fact. State at most one new fact.
 4. Never invent times, places, sightings, objects or actions by anyone. If your facts do not
    cover the question, say you don't know or dodge it in character, with claimIds empty.
