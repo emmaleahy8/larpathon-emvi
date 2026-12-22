@@ -15,7 +15,7 @@ function reply(d: Draft, item="your shampoo") {
   const details = Object.fromEntries(d.slots.map((s,i)=>[s.id,"prop number "+i]));
   details.motive = "I wanted to "+motives[d.motive].toLowerCase()+".";
   return {choice:d.id,story:{
-    title:"The Big Squeeze",item,details,
+    title:"The Big Squeeze",item,details,revelation:"The fourth floor has been getting complimentary toiletries for a month.",
     before:item+" was full.",after:"The bottle was empty.",
     actions,motives,confession:"I "+actions[d.action].toLowerCase()+".",
     observations:["A wet label.","A loose cap.","A scribbled receipt.","An open notebook."],
@@ -40,6 +40,8 @@ test("one provider request can generate a new playable incident for each pattern
     expect(detailsSource).toBe("generated");
     expect(secret.incidentId).toBe("new_yourshampoo");
     expect(secret.public.title).toBe("The Big Squeeze");
+    expect(secret.summary).toContain("complimentary toiletries");
+    expect(JSON.stringify(secret.public)).not.toMatch(/Possible actions|Possible motives|complimentary toiletries/);
     expect(JSON.stringify(secret.public)).not.toMatch(/brokenBy|stages|solution|shortlists|limits/);
     const steps=shortestSolution(secret);
     expect(steps).not.toBeNull();
@@ -60,6 +62,8 @@ test("two independent observations per axis are necessary before confession",()=
       expect(result).not.toBeNull();
       const {spec,secret}=result!;
       actors.add(secret.solution.who);
+      expect(secret.public.intro).toContain(draft.brief.narrative.stakes);
+      if(n<8) expect(shortestSolution(secret)).toBeLessThanOrEqual(12);
       const known=new Set([...secret.public.clues,...secret.claims].map(c=>c.id));
       for(const id of secret.stages[secret.solution.who].at(-1)!.claimIds)known.delete(id);
       expect(candidates(spec,secret.public,known)).toEqual([secret.solution]);
@@ -83,6 +87,7 @@ test("different invented subjects share the seeded graph without altering the so
 
 test("invalid responses fall back as a whole, including duplicate labels and injected solutions",async()=>{
   for(const bad of [{item:"your pizza"},{before:"{{culprit}}"},{title:"Arjun"},{details:{}},
+    {revelation:""},{title:"Cleo"},{title:"Dina"},{title:"André"},{title:"Ben"},
     {actions:["Ate it","ate it!","hid it","sold it"]},{motives:["only one"]},{solution:1},{observations:[]}]){
     const result=await writeFreeCase({recent:[]},"invalid",async({prompt})=>{
       const r=reply(decode(prompt)[0]);

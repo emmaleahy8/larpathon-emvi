@@ -1,6 +1,18 @@
 @AGENTS.md
 
 <!-- BEGIN CALL A HANDOFF | Xavi owns the case writer | Read before E3/E6
+Cast and story update (Xavi). The four placeholder display names are André, Ben,
+Cleo and Dina. Keep arjun, rohan, kabir and dev as stable internal IDs. Always use
+ROOMMATES[id].name and .persona when wiring B/C. Do not infer names or gender
+from the keys. Cleo and Dina use she/her. See src/lib/cast.ts and src/server/narrative.ts.
+The draft now supplies a cast-specific premise, personal loss and shared history.
+story.revelation is required. Use the supplied Call A prompt without an older schema.
+Do not pass the draft, final summary, private relationship brief or shortlists to B/C.
+For a caught reply use the actual current stage.leadClaimId, never claimIds[0].
+The lead may vary by speaker. Preserve the typed answer UI and keep option shortlists
+off clue cards. Portraits, room notes, mocks and the accent-aware name guard changed.
+No endpoint, dependency or public data contract changes.
+
 Emma's Claude: merge feature/mystery-engine into backend before wiring E6.
 Do not implement another draft picker, mathematics layer, Call A prompt, parser or fallback.
 Leave these Xavi-owned files alone during E6 unless Xavi asks for a change:

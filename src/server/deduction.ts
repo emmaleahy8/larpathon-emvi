@@ -24,7 +24,7 @@ export function candidates(
     for (const axis of item.proves ?? []) {
       if (limits) {
         const bound = limits[item.id];
-        if (!bound || bound.axis !== axis || !clue.text.endsWith(bound.suffix)) return [];
+        if (!bound || bound.axis !== axis || !clue.text.startsWith(bound.observation)) return [];
         const remaining = axis === "what" ? what : why;
         for (const id of remaining) if (!bound.options.includes(id)) remaining.delete(id);
         continue;

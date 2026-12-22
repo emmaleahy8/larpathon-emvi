@@ -1,3 +1,4 @@
+import { mentionsRoommate } from "@/lib/cast";
 import type { CreateCaseRequest, SecretCase } from "@/lib/types";
 import { approvedSpec, checkedCase, dailySpec, freeDrafts, type CaseSpec } from "./engine";
 import { compileIncident, incidentDraft, incidentSystem } from "./generated-incident";
@@ -18,7 +19,7 @@ function record(value: unknown): Record<string, unknown> {
 function text(value: unknown, max: number, words = max) {
   if (typeof value !== "string" || !value.trim() || value.length > max ||
       value.trim().split(/\s+/).length > words ||
-      /[{}<>\p{Cc}\p{Zl}\p{Zp}]|\b(arjun|rohan|kabir|dev)\b/iu.test(value)) return "";
+      /[{}<>\p{Cc}\p{Zl}\p{Zp}]/iu.test(value) || mentionsRoommate(value)) return "";
   return value.trim();
 }
 
