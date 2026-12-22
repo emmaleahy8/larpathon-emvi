@@ -21,22 +21,22 @@ export function CluesTab() {
     .flatMap((id) => clues?.filter((clue) => clue.id === id) ?? [])
     .sort((a, b) => Number(isPinned(b.id)) - Number(isPinned(a.id)));
 
-  if (!found.length) return <p className="pt-7 opacity-70">No clues yet. Go and look through people&apos;s things.</p>;
+  if (!found.length) return <p className="pt-[34px] opacity-70">No clues yet. Go and look through people&apos;s things.</p>;
 
   return (
-    <ul className="space-y-7 py-7">
+    <ul className="space-y-[34px] py-[34px]">
       {found.map((clue) => {
         const ref: EvidenceRef = { kind: "clue", id: clue.id };
         const chosen = selected.some((item) => sameRef(item, ref));
         const object = OBJECTS[clue.objectId];
         return (
           <li key={clue.id} className={cn(chosen && "bg-mustard/25")}>
-            <h3 className="text-2xl leading-7 text-stamp">{clue.title}</h3>
-            <p className="text-base leading-7 opacity-60">
+            <h3 className="text-3xl leading-[34px] text-stamp">{clue.title}</h3>
+            <p className="text-xl leading-[34px] opacity-60">
               {object.name}, {ROOMS[object.roomId].name}
             </p>
             <p>{clue.text}</p>
-            <div className="flex h-7 items-center gap-2">
+            <div className="flex h-[34px] items-center gap-2">
               <PaperButton className={NOTE_BUTTON} on={chosen} onClick={() => toggleEvidence(ref)}>
                 {chosen ? "Selected" : "Use as evidence"}
               </PaperButton>

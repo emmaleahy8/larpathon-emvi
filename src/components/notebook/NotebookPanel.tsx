@@ -26,7 +26,7 @@ function Page({ tab }: { tab: TabName }) {
   const Content = CONTENT[tab];
   return (
     <div className="relative h-full border-4 border-[#2b1b1a] bg-paper">
-      <div className="notebook-lines h-full overflow-y-auto pr-3 pl-12 text-lg leading-7">
+      <div className="notebook-lines h-full overflow-y-auto pr-3 pl-12 text-2xl leading-[34px]">
         <Content />
       </div>
       {/* The red margin line. */}
@@ -59,7 +59,7 @@ function Selection() {
 
   return (
     <div className="text-paper">
-      <p className="text-sm text-paper/60">Evidence picked ({selected.length} of 2)</p>
+      <p className="text-lg text-paper/60">Evidence picked ({selected.length} of 2)</p>
       <ul className="mt-1 space-y-1">
         {selected.map((ref) => {
           const label =
@@ -67,10 +67,10 @@ function Selection() {
               ? clues?.find((clue) => clue.id === ref.id)?.title
               : `“${quotes.find((quote) => quote.id === ref.id)?.quote}”`;
           return (
-            <li key={ref.id} className="flex items-center gap-2 bg-mustard px-2 text-ink">
+            <li key={ref.id} className="flex items-center gap-2 bg-mustard px-2 text-xl text-ink">
               <span className="min-w-0 flex-1 truncate">{label}</span>
               <button type="button" aria-label="Remove" onClick={() => toggle(ref)} className="cursor-pointer">
-                <X className="size-3" />
+                <X className="size-4" />
               </button>
             </li>
           );
@@ -86,7 +86,7 @@ export function NotebookPanel() {
   const canAccuse = useGameStore((state) => state.phase === "investigating" && !state.busy);
   const accuse = useGameStore((state) => state.openAccusation);
   const [tab, setTab] = useState<TabName>("case");
-  /** The page being turned away from, while the animation runs. */
+  /** The page being turned from, while the animation runs. */
   const [from, setFrom] = useState<TabName | null>(null);
 
   const labels: Record<TabName, string> = {
@@ -94,10 +94,12 @@ export function NotebookPanel() {
     clues: `Clues (${clueCount})`,
     chats: `Chats (${quoteCount})`,
   };
-  // Going forward, the old page lifts away. Going back, the new page drops on top of the old one.
+  // Going forward, the old page curls into the binding. Going back, the new page uncurls out of it.
   const forward = from !== null && TABS.indexOf(tab) > TABS.indexOf(from);
   const under = from !== null && !forward ? from : tab;
   const leaf = from === null ? null : forward ? from : tab;
+
+  const turn = `600ms ease-in-out ${forward ? "normal" : "reverse"} forwards`;
 
   function turnTo(next: TabName) {
     const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -115,8 +117,8 @@ export function NotebookPanel() {
               value={name}
               className={cn(
                 FOLDER_TAB,
-                "flex-1 cursor-pointer bg-[#2b1b1a] px-1 pt-1 text-lg",
-                name === tab ? "h-10" : "h-8",
+                "flex-1 cursor-pointer bg-[#2b1b1a] px-1 pt-1 text-2xl",
+                name === tab ? "h-12" : "h-10",
               )}
             >
               <span
@@ -129,7 +131,7 @@ export function NotebookPanel() {
         </Tabs.List>
 
         {/* The shadow is the stack of pages underneath. */}
-        <div className="relative mr-2 mb-2 min-h-0 flex-1 shadow-[4px_4px_0_#cbb98f,8px_8px_0_#2b1b1a] [perspective:1200px]">
+        <div className="relative mr-2 mb-2 min-h-0 flex-1 shadow-[4px_4px_0_#cbb98f,8px_8px_0_#2b1b1a]">
           <Tabs.Panel value={tab} className="absolute inset-0 outline-none">
             <Page key={under} tab={under} />
           </Tabs.Panel>
@@ -139,12 +141,16 @@ export function NotebookPanel() {
               aria-hidden
               inert
               onAnimationEnd={() => setFrom(null)}
-              className={cn(
-                "pointer-events-none absolute inset-0 z-10 origin-left",
-                forward ? "animate-[page-away_500ms_ease-in_forwards]" : "animate-[page-back_500ms_ease-out_forwards]",
-              )}
+              className="pointer-events-none absolute inset-0 z-10"
             >
-              <Page tab={leaf} />
+              <div className="h-full" style={{ animation: `curl-sheet ${turn}` }}>
+                <Page tab={leaf} />
+              </div>
+              {/* The back of the page, rolled over at the cut edge. */}
+              <div
+                className="absolute inset-y-0 -translate-x-full rounded-l-[50%_6%] border-y-4 border-r-4 border-[#2b1b1a] bg-[linear-gradient(to_right,#b9a67c,#fffaf0_45%,#e6d9b8_75%,#a8956c)] shadow-[10px_0_14px_rgb(0_0_0/0.35)]"
+                style={{ animation: `curl-edge ${turn}` }}
+              />
             </div>
           )}
           <Rings />
@@ -156,7 +162,7 @@ export function NotebookPanel() {
         type="button"
         onClick={accuse}
         disabled={!canAccuse}
-        className={cn(pixelFont.className, notched, "w-full cursor-pointer bg-stamp py-2 text-2xl text-paper hover:brightness-110 disabled:cursor-default disabled:opacity-40")}
+        className={cn(pixelFont.className, notched, "w-full cursor-pointer bg-stamp py-2 text-3xl text-paper hover:brightness-110 disabled:cursor-default disabled:opacity-40")}
       >
         Make an accusation
       </button>
