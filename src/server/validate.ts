@@ -1,3 +1,4 @@
+import { candidates } from "./deduction";
 import { bonusSecret } from "@/content/archetypes";
 import { ROOMMATES } from "@/lib/constants";
 import type { Claim, EvidenceRef, SecretCase, TemplateClaim, TemplateClue } from "@/lib/types";
@@ -109,6 +110,12 @@ export function validateCase(secret: SecretCase, spec: CaseSpec): string[] {
     templates.every((item) => !("brokenBy" in item && item.brokenBy) || (!item.rulesOut && !item.proves)),
     "a lie is used to prove something",
   );
+
+  const remaining = candidates(spec, secret.public, new Set(evidence.map((item) => item.id)));
+  check(remaining.length === 1, "pre-confession evidence must admit exactly one answer");
+  check(remaining.some(({ who, what, why }) =>
+    who === secret.solution.who && what === secret.solution.what && why === secret.solution.why
+  ), "evidence contradicts the scoring key");
 
   // 7, 8: forgiving, but searching matters.
   check(confession.every((id) => known.has(id)), "the confession can't be reached");

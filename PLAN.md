@@ -2273,3 +2273,18 @@ Next.js, TypeScript, Phaser, React, Tailwind, shadcn/ui, Zustand, Vercel AI SDK,
 ## What's next
 More kinds of puzzle, roommates who remember past cases, and cases based on players' own dorm disasters.
 ```
+
+## Mystery engine handoff
+
+The six playable graphs live in src/content/archetypes. Pizza and The Great Mugging are registered for all six. Force the second incident with /play?mode=free&archetype=chain_reaction&incident=mug once the UI is connected.
+
+The server now runs two different checks. The existing solver explores legal moves to a confession. The runtime validator also uses src/server/deduction.ts to intersect reachable pre-confession evidence with the 64 possible accusations and compare the surviving tuple with the scoring key. It uses hand-authored exclusions and literal physical proof prefixes. Keep each physical proof at the start of its clue and reserve generated prose for detail slots. Neither check interprets the truth of natural language.
+
+For new content, run the following from the repo root.
+
+    node tools/mystery/check.mjs
+    node tools/mystery/brief.mjs guilty_secret round7 poster coffee karaoke
+
+The second command creates a private AI writing brief with the last two motifs excluded by instruction. The offline planner chooses the six mathematical observations before receiving a story. The checker removes observations one at a time to detect redundant constraints. This stricter authoring exercise is separate from the deliberately redundant challenge routes used in gameplay.
+
+Review the resulting story before mapping it to the incident and archetype contracts in section 6.5. Only include compatible pairs. Register approved content in src/content/incidents/index.ts and run npm test and npm run typecheck. The offline planner does not replace Call A or accept live model output as a scoring key.
