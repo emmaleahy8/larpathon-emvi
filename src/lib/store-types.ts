@@ -83,6 +83,8 @@ export interface GameActions {
   connectClues(): void;
   toggleEvidence(ref: EvidenceRef): void;
   challenge(claimId: string): Promise<void>;
+  /** Show the picked clues to whoever you're talking to. */
+  callOut(): Promise<void>;
   cycleMark(key: MarkKey): void;
   togglePin(ref: EvidenceRef): void;
   openAccusation(): void;

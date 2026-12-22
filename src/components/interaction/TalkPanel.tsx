@@ -24,6 +24,7 @@ export function TalkPanel({ id }: { id: RoommateId }) {
   const ask = useGameStore((state) => state.ask);
   const challenge = useGameStore((state) => state.challenge);
   const close = useGameStore((state) => state.closePanel);
+  const callOut = useGameStore((state) => state.callOut);
 
   const { name, tagline } = ROOMMATES[id];
   const out = actionsLeft <= 0;
@@ -79,6 +80,11 @@ export function TalkPanel({ id }: { id: RoommateId }) {
                 );
               })}
             </ul>
+          )}
+          {selected.some((ref) => ref.kind === "clue") && (
+            <button type="button" onClick={() => void callOut()} disabled={busy || out} className={`${button} self-start bg-stamp text-paper`}>
+              Call them out (10 min)
+            </button>
           )}
           <form onSubmit={send} className="flex items-center gap-2">
             <input

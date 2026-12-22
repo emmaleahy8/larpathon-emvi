@@ -38,17 +38,6 @@ export function Leads(){
     <h3 className="text-3xl text-stamp">Breakthroughs · {done.filter(Boolean).length}/3</h3>
     {["Reconstruct the incident","Connect the witness trail","Test the motive and break a claim"].map((label,i)=>
       <p key={label} className={done[i]?"line-through opacity-60":""}>{done[i]?"✓":"□"} {label}</p>)}
-    <p className="mt-[34px] text-3xl text-stamp">Open questions</p>
-    {!found.length && <p>Start in {ROOMS[OBJECTS[clue(pairs[0][0]).objectId].roomId].name}. Look for a glint. Walk close and press E.</p>}
-    {pairs.map(([a,b,q,result],i)=>{
-      const linked=links.includes(a+"+"+b);
-      if(!linked && i!==0 && !found.includes(a)&&!found.includes(b)&&pending!==pairs[i])return null;
-      return <div key={a+b} className="border-l-4 border-mustard pl-2">
-        {linked?<details><summary className="cursor-pointer">✓ {clue(a).title} + {clue(b).title}</summary>{result}</details>:
-        <p>{q} {found.includes(a)&&found.includes(b)?"Both clues found.":""}</p>}
-      </div>;
-    })}
-    {found.includes("k_bonus")&&!broken.includes("c_bonus_lie")&&<p>Who insists they have no secrets?</p>}
     <p className="text-xl">In Clues, select two finds and press Connect. A wrong link costs nothing.</p>
     {!done[2] && <><button className="cursor-pointer bg-ink px-3 text-paper" onClick={()=>setHint({key,step:(step+1)%4})}>
       {step===3?"Hide hint":"Hint "+(step+1)+"/3 · Free"}</button>
