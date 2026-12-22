@@ -1,11 +1,9 @@
 "use client";
 
-import { VT323 } from "next/font/google";
 import { useEffect, useRef } from "react";
 import type * as PhaserType from "phaser";
 import { useGameStore } from "@/lib/store";
-
-const pixel = VT323({ subsets: ["latin"], weight: "400" });
+import { pixelFont as pixel } from "./pixel";
 
 /** Mounts the Phaser dorm. Phaser is only ever loaded in the browser. */
 export function PhaserStage() {
