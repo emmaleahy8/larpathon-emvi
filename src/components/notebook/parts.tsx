@@ -6,6 +6,9 @@ import type { EvidenceRef } from "@/lib/types";
 
 export const sameRef = (a: EvidenceRef, b: EvidenceRef) => a.kind === b.kind && a.id === b.id;
 
+/** Square, handwritten-size buttons for inside the notebook. */
+export const NOTE_BUTTON = "h-7 rounded-none border-2 text-xl leading-none";
+
 /** A small button that reads well on the paper background. `on` marks it as chosen. */
 export function PaperButton({ on, className, ...props }: ComponentProps<"button"> & { on?: boolean }) {
   return (
