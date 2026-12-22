@@ -25,19 +25,19 @@ const FLOORS: Record<RoomId, { a: number; b: number; flat: number; tiled?: boole
 
 type G = Phaser.GameObjects.Graphics;
 
-function box(g: G, color: number, x: number, y: number, w: number, h: number, alpha = 1) {
+export function box(g: G, color: number, x: number, y: number, w: number, h: number, alpha = 1) {
   g.fillStyle(color, alpha);
   g.fillRect(x, y, w, h);
 }
 
 /** A rectangle with a dark outline and notched corners. */
-function chunk(g: G, color: number, x: number, y: number, w: number, h: number) {
+export function chunk(g: G, color: number, x: number, y: number, w: number, h: number) {
   box(g, C.line, x + 1, y, w - 2, h);
   box(g, C.line, x, y + 1, w, h - 2);
   box(g, color, x + 1, y + 1, w - 2, h - 2);
 }
 
-function glow(g: G, x: number, y: number, size: number) {
+export function glow(g: G, x: number, y: number, size: number) {
   for (const k of [1, 0.66, 0.36]) {
     const s = size * k;
     box(g, 0xffd27a, x - s / 2, y - s / 3, s, (s * 2) / 3, 0.09);
@@ -250,6 +250,28 @@ const PIECES: Record<FurnitureKind, (g: G, x: number, y: number, w: number, h: n
     chunk(g, C.red, x, y + 8, w, 6);
     chunk(g, C.leaf, x + 2, y + 3, w - 3, 6);
     chunk(g, C.mustard, x + 1, y - 2, w - 5, 6);
+  },
+  dresser: (g, x, y, w, h) => {
+    // A lit mirror, then the table with drawers.
+    chunk(g, C.pink, x + 9, y - 24, w - 18, 24);
+    chunk(g, C.water, x + 12, y - 21, w - 24, 19);
+    box(g, C.cream, x + 15, y - 18, 3, 9, 0.8);
+    for (const dy of [-21, -14, -7]) for (const dx of [6, w - 10]) chunk(g, 0xffe29a, x + dx, y + dy, 4, 4);
+    chunk(g, C.white, x, y, w, h);
+    box(g, C.line, x + 1, y + 6, w - 2, 1);
+    for (const dx of [9, w - 13]) box(g, C.pink, x + dx, y + 9, 4, 2);
+  },
+  airer: (g, x, y, w, h) => {
+    for (const dx of [2, w - 4]) box(g, C.line, x + dx, y - 8, 2, h + 8);
+    box(g, C.steel, x, y - 9, w, 2);
+    box(g, C.steel, x, y - 2, w, 2);
+    chunk(g, C.red, x + 4, y - 9, 9, 13);
+    chunk(g, C.white, x + 15, y - 9, 7, 9);
+    chunk(g, C.water, x + 24, y - 9, 11, 15);
+  },
+  cone: (g, x, y, w, h) => {
+    chunk(g, 0xe8833a, x, y + h - 4, w, 4);
+    for (let i = 0; i < 5; i++) box(g, i === 2 ? C.cream : 0xe8833a, x + 2 + i / 2, y + h - 7 - i * 3, w - 4 - i, 3);
   },
   wardrobe: (g, x, y, w, h) => {
     chunk(g, C.wood, x, y - 14, w, h + 14);

@@ -3,6 +3,7 @@ import { OBJECTS, ROOMMATES, ROOMS } from "@/lib/constants";
 import { useGameStore } from "@/lib/store";
 import type { Target } from "@/lib/store-types";
 import type { ObjectId, RoomId, RoommateId } from "@/lib/types";
+import { ambient, drawClutter, tops } from "./clutter";
 import { C, drawDecor, drawFloors, drawPerson, drawPiece, drawSimpleHouse, drawWalls } from "./art";
 import {
   FURNITURE, INTERACT_RANGE, OBJECT_RECTS, OPEN_PLAN, PLAYER_SPEED, ROOM_IDS, ROOM_RECTS, WORLD, distanceToRect, entryPoint, isOpenPlan, roomAt, roommateSpot, toWorld, walk, type Point,
@@ -40,6 +41,8 @@ export class DormScene extends Phaser.Scene {
   private tweenAt = 0;
   private tweenMs = 0;
   private caseRef: unknown = null;
+  private moving: Phaser.GameObjects.Graphics[] = [];
+  private tick = -1;
 
   constructor(font: string) {
     super("dorm");
@@ -56,7 +59,17 @@ export class DormScene extends Phaser.Scene {
     const walls = this.add.graphics().setDepth(-2);
     drawWalls(walls);
     drawDecor(walls);
-    this.detail.add([floor, walls]);
+    const clutter = this.add.graphics().setDepth(-1);
+    drawClutter(clutter);
+    this.detail.add([floor, walls, clutter]);
+    for (const top of tops) {
+      const g = this.add.graphics().setDepth(top.depth);
+      top.draw(g);
+      this.detail.add(g);
+    }
+    this.moving = ambient.map(({ depth }) => this.add.graphics().setDepth(depth));
+    this.detail.add(this.moving);
+    this.animate(0);
     for (const roomId of ROOM_IDS) {
       for (const item of FURNITURE[roomId]) {
         // Depth follows the bottom edge, so you can stand behind things.
@@ -181,6 +194,7 @@ export class DormScene extends Phaser.Scene {
     }
 
     this.moveCamera(time);
+    this.animate(time);
     this.placePeople(time, moving);
     this.updateNearby();
     this.drawHover();
@@ -238,6 +252,14 @@ export class DormScene extends Phaser.Scene {
       this.shade.fillRect(-WORLD.w, r.y, WORLD.w + r.x, r.h);
       this.shade.fillRect(r.x + r.w, r.y, WORLD.w * 2, r.h);
     }
+  }
+
+  /** Twinkling lights, steam and screens. Redrawn only when the tick changes. */
+  private animate(time: number) {
+    const tick = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : Math.floor(time / 350);
+    if (tick === this.tick) return;
+    this.tick = tick;
+    ambient.forEach((item, i) => item.draw(this.moving[i].clear(), tick));
   }
 
   private placePeople(time: number, moving: boolean) {
