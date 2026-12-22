@@ -1,0 +1,12 @@
+{
+  "token": "mock",
+  "result": "no_match",
+  "stamp": null,
+  "actionsLeft": 10,
+  "reply": {
+    "text": "I think you've got the wrong lobby.",
+    "mood": "normal",
+    "claims": [],
+    "source": "scripted"
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "token": "mock",
+  "actionsLeft": 11,
+  "reply": {
+    "text": "Wait, I'm mid-match. I haven't left my room since 17:40.",
+    "mood": "nervous",
+    "claims": [
+      {"id": "c_liar_lie", "speaker": "rohan", "quote": "I haven't left my room since 17:40."}
+    ],
+    "source": "scripted"
+  }
+}

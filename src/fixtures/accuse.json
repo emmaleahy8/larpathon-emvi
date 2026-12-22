@@ -1,0 +1,47 @@
+{
+  "correct": {
+    "who": true,
+    "what": true,
+    "why": false
+  },
+  "score": {
+    "who": 40,
+    "what": 20,
+    "why": 0,
+    "evidence": 10,
+    "efficiency": 6,
+    "total": 76
+  },
+  "rank": "A",
+  "solution": {
+    "who": "arjun",
+    "what": "eaten",
+    "why": "mixup"
+  },
+  "summary": "It was Arjun, at 18:05. Dev found the aftermath and hid it to avoid a fight. Rohan saw that, and lied about being there.",
+  "timeline": [
+    {"time": "17:40", "text": "Kabir is at the library. Everything is still fine."},
+    {"time": "18:05", "text": "Arjun does it, and leaves a mark."},
+    {"time": "18:15", "text": "Dev hides the evidence. Rohan walks in."},
+    {"time": "18:40", "text": "You find out. Nobody knows anything."}
+  ],
+  "missedClueIds": [
+    "k_alibi"
+  ],
+  "liesCaught": 3,
+  "liesTotal": 3,
+  "secretsFound": [
+    {"id": "c_liar_errand", "speaker": "rohan", "quote": "I was only warming up my slippers in the microwave. Can we leave it there?"}
+  ],
+  "secretsTotal": 1,
+  "archetypeId": "cover_up",
+  "archetypeName": "The Cover-Up",
+  "lesson": "Whoever hid the evidence isn't always the one who made it.",
+  "incidentId": "pizza",
+  "wrongAccusedLine": null,
+  "outcomes": {
+    "private_chat": "You talk to Arjun alone. There is an apology, a replacement pizza and a label maker. The house is calm.",
+    "group_chat": "You post the full case file to the group chat. Arjun leaves the group. Kabir adds them back with a heart.",
+    "let_it_go": "You say nothing. Two days later there is a pizza in the fridge with your name on it, underlined twice."
+  }
+}

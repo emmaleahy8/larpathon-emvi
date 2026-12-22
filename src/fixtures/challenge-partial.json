@@ -1,0 +1,12 @@
+{
+  "token": "mock",
+  "result": "partial",
+  "stamp": null,
+  "actionsLeft": 10,
+  "reply": {
+    "text": "That's half a point. Where's the other half?",
+    "mood": "nervous",
+    "claims": [],
+    "source": "scripted"
+  }
+}

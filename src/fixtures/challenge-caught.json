@@ -1,0 +1,14 @@
+{
+  "token": "mock",
+  "result": "caught",
+  "stamp": "lying",
+  "actionsLeft": 10,
+  "reply": {
+    "text": "That is not my good side. OK, I was in the kitchen at 18:15. So was Dev, hiding something and looking guilty.",
+    "mood": "caught",
+    "claims": [
+      {"id": "c_liar_saw", "speaker": "rohan", "quote": "OK, I was in the kitchen at 18:15. So was Dev, hiding something and looking guilty."}
+    ],
+    "source": "scripted"
+  }
+}
