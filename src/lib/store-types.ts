@@ -1,5 +1,5 @@
 import type {
-  Accusation, ArchetypeId, Clue, EvidenceRef, GameMode, HandleChoice, IncidentId, Mood, ObjectId, PublicCase,
+  Accusation, ArchetypeId, ClientCase, Clue, EvidenceRef, GameMode, HandleChoice, IncidentId, Mood, ObjectId, 
   Reveal, RevealedClaim, RoomId, RoommateId,
 } from "./types";
 
@@ -27,7 +27,7 @@ export interface GameState {
   phase: Phase;
   error: string | null;
   mode: GameMode;
-  case: PublicCase | null;
+  case: ClientCase | null;
   token: string | null;
   actionsLeft: number;
   /** A request is in flight. Disable send, challenge and accuse. */

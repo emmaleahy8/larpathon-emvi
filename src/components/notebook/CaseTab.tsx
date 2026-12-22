@@ -2,26 +2,34 @@
 
 import { ROOMMATES } from "@/lib/constants";
 import { useGameStore } from "@/lib/store";
-import type { Mark, MarkKey } from "@/lib/store-types";
+import type { Mark } from "@/lib/store-types";
+import type { RoommateId } from "@/lib/types";
 
-const SYMBOLS: Record<Mark, string> = { blank: "", maybe: "?", no: "✕", yes: "✓" };
-const WORDS: Record<Mark, string> = { blank: "unmarked", maybe: "maybe", no: "ruled out", yes: "yes" };
+/** Cluedo-style marks. Clicking a box goes round in this order, starting empty. */
+const MARKS: Record<Mark, { symbol: string; word: string }> = {
+  blank: { symbol: "", word: "not marked" },
+  maybe: { symbol: "?", word: "Undecided" },
+  no: { symbol: "✕", word: "Ruled out" },
+  yes: { symbol: "✓", word: "Suspicious" },
+};
 
-function Row({ markKey, label }: { markKey: MarkKey; label: string }) {
-  const mark = useGameStore((state) => state.marks[markKey] ?? "blank");
+function Suspect({ id }: { id: RoommateId }) {
+  const mark = useGameStore((state) => state.marks[`who:${id}`] ?? "blank");
   const cycle = useGameStore((state) => state.cycleMark);
+  const { name } = ROOMMATES[id];
+
   return (
     <li>
       <button
         type="button"
-        onClick={() => cycle(markKey)}
-        aria-label={`${label}: ${WORDS[mark]}`}
-        className="flex w-full items-center gap-2 rounded px-1 py-0.5 text-left hover:bg-ink/10"
+        onClick={() => cycle(`who:${id}`)}
+        aria-label={`${name}: ${MARKS[mark].word}`}
+        className="flex w-full items-center gap-3 rounded px-1 py-1 text-left hover:bg-ink/10"
       >
-        <span className="flex size-5 shrink-0 items-center justify-center rounded border border-ink/50 text-sm font-bold">
-          {SYMBOLS[mark]}
+        <span className="flex size-7 shrink-0 items-center justify-center rounded border-2 border-ink/60 text-lg font-bold">
+          {MARKS[mark].symbol}
         </span>
-        <span className={mark === "no" ? "line-through opacity-60" : undefined}>{label}</span>
+        <span className={mark === "no" ? "text-base line-through opacity-60" : "text-base"}>{name}</span>
       </button>
     </li>
   );
@@ -31,26 +39,22 @@ export function CaseTab() {
   const gameCase = useGameStore((state) => state.case);
   if (!gameCase) return null;
 
-  const groups: { title: string; rows: { key: MarkKey; label: string }[] }[] = [
-    { title: "Who", rows: Object.entries(ROOMMATES).map(([id, { name }]) => ({ key: `who:${id}`, label: name })) },
-    { title: "What happened", rows: gameCase.whatOptions.map((o) => ({ key: `what:${o.id}`, label: o.label })) },
-    { title: "Why", rows: gameCase.whyOptions.map((o) => ({ key: `why:${o.id}`, label: o.label })) },
-  ];
-
   return (
-    <div className="space-y-3">
-      <p>{gameCase.intro}</p>
-      {groups.map((group) => (
-        <section key={group.title}>
-          <h3 className="font-heading border-b border-ink/30">{group.title}</h3>
-          <ul className="mt-1">
-            {group.rows.map((row) => (
-              <Row key={row.key} markKey={row.key} label={row.label} />
-            ))}
-          </ul>
-        </section>
-      ))}
-      <p className="text-xs opacity-70">Click to mark: ? maybe, ✕ no, ✓ yes. Just for you.</p>
+    <div className="space-y-4">
+      <header>
+        <h2 className="font-heading text-3xl leading-tight text-stamp">{gameCase.title}</h2>
+        <p className="mt-2">{gameCase.intro}</p>
+      </header>
+
+      <section>
+        <h3 className="font-heading border-b border-ink/30 text-lg">Suspects</h3>
+        <ul className="mt-1">
+          {(Object.keys(ROOMMATES) as RoommateId[]).map((id) => (
+            <Suspect key={id} id={id} />
+          ))}
+        </ul>
+        <p className="mt-2 text-xs opacity-70">? Undecided · ✕ Ruled out · ✓ Suspicious</p>
+      </section>
     </div>
   );
 }

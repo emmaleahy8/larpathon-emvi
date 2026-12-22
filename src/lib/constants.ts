@@ -3,6 +3,7 @@ import type { ObjectId, RoomId, RoommateId } from "./types";
 export const ACTIONS_TOTAL = 12;
 export const MINUTES_PER_ACTION = 10;
 export const MAX_QUESTION_LENGTH = 200;
+export const MAX_ANSWER_LENGTH = 200;
 
 export const ROOMMATES: Record<RoommateId, {
   name: string; tagline: string; color: string; bedroom: RoomId;
