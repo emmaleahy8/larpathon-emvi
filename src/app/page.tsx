@@ -1,7 +1,8 @@
 import Link from "next/link";
+import { RoommatePortrait } from "@/components/interaction/RoommatePortrait";
 import { notched, pixelFont } from "@/components/shell/pixel";
-import { ACTIONS_TOTAL } from "@/lib/constants";
-import { names } from "@/lib/cast";
+import { ACTIONS_TOTAL, ROOMMATES } from "@/lib/constants";
+import type { RoommateId } from "@/lib/types";
 import { DailyStreak } from "./DailyStreak";
 
 const STEPS = [
@@ -16,9 +17,18 @@ export default function HomePage() {
     <main className={`${pixelFont.className} flex min-h-dvh flex-col items-center justify-center gap-6 bg-night p-6 text-center text-paper`}>
       <header>
         <h1 className="text-7xl leading-none text-mustard sm:text-8xl">Bad Roommates</h1>
-        <p className="mt-2 text-2xl">Something of yours is gone. Nobody did it.</p>
-        <p className="text-xl text-paper/60">{Object.values(names).join(", ")} all have an explanation.</p>
+        <p className="mt-2 text-2xl">Someone has messed up. Nobody has &apos;fessed up.</p>
       </header>
+
+      <ul className="flex flex-wrap justify-center gap-4" aria-label="Your roommates">
+        {(Object.keys(ROOMMATES) as RoommateId[]).map((id) => (
+          <li key={id} className={`${notched} flex w-36 flex-col items-center gap-1 bg-panel p-2`}>
+            <RoommatePortrait id={id} mood="normal" size={80} />
+            <span className="text-2xl leading-none text-mustard">{ROOMMATES[id].name}</span>
+            <span className="text-lg leading-tight text-paper/60">{ROOMMATES[id].tagline}</span>
+          </li>
+        ))}
+      </ul>
 
       <nav className="flex flex-wrap justify-center gap-4 text-3xl">
         <Link className={`${notched} bg-mustard px-8 py-2 text-ink hover:bg-paper`} href="/play?mode=daily">Daily Case</Link>

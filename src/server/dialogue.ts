@@ -33,7 +33,7 @@ RULES
 1. Reply in character, in 1 or 2 sentences, at most 40 words. Be funny through personality.
 2. Answer what was actually asked. If one of your facts answers it, state that fact clearly,
    keeping its times and places exact, and put its id in claimIds. Copy every time exactly, as digits.
-   This overrides your personality: never correct, round or add a time.
+   This overrides your personality: never correct, round or add a time, and never say how long ago anything was.
 3. Only put an id in claimIds if your reply really states that fact. State at most one new fact.
 4. Never invent times, places, sightings, objects or actions by anyone. If your facts do not
    cover the question, say you don't know or dodge it in character, with claimIds empty.
@@ -55,7 +55,7 @@ function trim(text: string) {
 }
 
 const CLOCK = /\b\d{1,2}[:.]\d\d\b/g;
-const SPOKEN_TIME = /\b(minutes? (past|to)|half past|quarter (past|to)|o['’]clock)\b/i;
+const SPOKEN_TIME = /\b(minutes? (past|to)|half past|quarter (past|to)|o['’]clock|(hours?|minutes?) ago|point \w+ (hours?|minutes?))\b/i;
 
 /** A made-up time would be a false clue, so a reply with one is thrown away. */
 function inventsTime(secret: SecretCase, text: string, claimIds: string[]) {

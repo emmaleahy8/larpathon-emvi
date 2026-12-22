@@ -5,7 +5,7 @@ export const names = { arjun: "André", rohan: "Ben", kabir: "Cleo", dev: "Dina"
 
 export const cast = {
   arjun: {
-    gender: "man", tagline: "The human performance project",
+    gender: "man", tagline: "The Gymbro",
     persona: "Gym bro. He measures sleep, meals and even apologies. He needs witnesses to his discipline. When embarrassed, correct a tiny numerical error before defending yourself. Occasionally admit something painfully ordinary you wanted.",
     drive: "Protect a streak, hide a lapse or force a personal optimisation on everyone. Vanity can look like helpful coaching.",
     tell: "A suspiciously precise measurement, a revised target or a private benchmark that would humiliate him.",
@@ -27,7 +27,7 @@ export const cast = {
     room: "A pulley runs from the bed to a second, slightly nearer bed.",
   },
   kabir: {
-    gender: "woman", tagline: "The group chat queen",
+    gender: "woman", tagline: "The Gossip Girl",
     persona: "She runs the social hierarchy like a vicious 2000s teen comedy. Use precise backhanded compliments, faux concern and weaponised etiquette. She collects gossip as leverage. Protect the source until cornered, then throw someone else under the bus. Never invent testimony.",
     drive: "Control who gets invited, who knows first or which embarrassing version goes public. She would rather start a scandal than be left out of one.",
     tell: "A cropped screenshot, suspicious seating order or different versions of the same invitation.",
@@ -38,7 +38,7 @@ export const cast = {
     room: "Two party guest lists. One is marked Safe to Screenshot.",
   },
   dev: {
-    gender: "woman", tagline: "The reluctant yes",
+    gender: "woman", tagline: "The Pushover",
     persona: "She says yes reflexively to escape awkwardness. She is privately annoyed, keeps score and rehearses refusals alone. Start a boundary, retract it, then let one dry, resentful detail slip. She wants the conversation over, not a medal for kindness.",
     drive: "Escape an uncomfortable refusal now. Make two incompatible commitments and pass the cost to the player. She knows it is unfair.",
     tell: "An unsent refusal, several mutually exclusive promises or a calendar collision.",

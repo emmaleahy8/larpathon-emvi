@@ -46,6 +46,8 @@ const palette:Record<string,number>={w:0xfff7d5,d:0x322335,y:0xffce42,r:0xf25552
 export function drawExhibit(g:Phaser.GameObjects.Graphics,r:Rect,sprite:string,taken:boolean){
   const rows=(art[sprite]??art.note).split("/");
   const x=r.x+8-rows[0].length,y=r.y+8-rows.length;
+  if(!taken)g.fillStyle(0x1f1b24,.55).fillEllipse(r.x+8,r.y+9,30,24)
+    .lineStyle(1,0xffdb56,.9).strokeEllipse(r.x+8,r.y+9,30,24);
   g.fillStyle(0x26172a,.45).fillEllipse(r.x+8,r.y+15,20,6);
   for(const pad of [1,0])rows.forEach((row,j)=>Array.from(row).forEach((v,i)=>{
     if(v!==".")g.fillStyle(pad?0x291b2d:palette[v],taken?.55:1).fillRect(x+i*2-pad,y+j*2-pad,2+pad*2,2+pad*2);

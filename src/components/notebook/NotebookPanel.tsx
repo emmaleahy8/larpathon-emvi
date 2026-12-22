@@ -115,14 +115,14 @@ export function NotebookPanel() {
   return (
     <aside className={cn(handwriting.className, "flex h-full flex-col gap-2 border-l-4 border-night bg-panel p-2 text-ink")}>
       <Tabs.Root value={tab} onValueChange={(next) => turnTo(next as TabName)} className="flex min-h-0 flex-1 flex-col pl-3">
-        <Tabs.List className="flex items-end gap-1 pl-4">
+        <Tabs.List className="flex items-end gap-1 pl-1">
           {TABS.map((name) => (
             <Tabs.Tab
               key={name}
               value={name}
               className={cn(
                 FOLDER_TAB,
-                "flex-1 cursor-pointer bg-[#2b1b1a] px-1 pt-1 text-2xl",
+                "min-w-0 flex-auto cursor-pointer whitespace-nowrap bg-[#2b1b1a] px-0.5 pt-1 text-xl",
                 name === tab ? "h-12" : "h-10",
               )}
             >

@@ -100,7 +100,7 @@ export class DormScene extends Phaser.Scene {
     drawWindows(house);
     this.simple.add(house);
 
-    this.evidence=this.add.graphics().setDepth(995);
+    this.evidence=this.add.graphics().setDepth(1001);
     this.detail.add(this.evidence);
     this.caseRef=null;
     this.player = this.add.graphics();
@@ -237,7 +237,8 @@ export class DormScene extends Phaser.Scene {
       return { x: WORLD.w / 2, y: WORLD.h / 2, zoom: Math.min(width / WORLD.w, height / WORLD.h) * 0.96, detail: 0 };
     }
     const r = viewRect(camera.roomId);
-    const zoom = Math.min(width / 240, height / 128);
+    // A bit more than one room, so you can see the doorway and what's beyond it.
+    const zoom = Math.min(width / 320, height / 176);
     let x = r.x + r.w / 2;
     if (isOpenPlan(camera.roomId)) {
       const half = width / zoom / 2;
@@ -276,7 +277,7 @@ export class DormScene extends Phaser.Scene {
     this.shade.clear();
     if (camera.view === "room") {
       const r = viewRect(camera.roomId);
-      this.shade.fillStyle(C.night, 0.65 * this.shot.detail);
+      this.shade.fillStyle(C.night, 0.4 * this.shot.detail);
       this.shade.fillRect(-WORLD.w, -WORLD.h, WORLD.w * 3, WORLD.h + r.y);
       this.shade.fillRect(-WORLD.w, r.y + r.h, WORLD.w * 3, WORLD.h * 2);
       this.shade.fillRect(-WORLD.w, r.y, WORLD.w + r.x, r.h);
