@@ -19,7 +19,7 @@ export default function HomePage() {
         <h1 className="text-8xl leading-none text-mustard" style={{ textShadow: "5px 5px 0 var(--stamp)" }}>
           Bad Roommates
         </h1>
-        <p className="mt-2 text-3xl">Something of yours is gone. Nobody did it.</p>
+        <p className="mt-2 text-3xl">Someone has messed up. Nobody has &apos;fessed up.</p>
       </div>
 
       <ul className="flex flex-wrap justify-center gap-4" aria-label="Your roommates">
