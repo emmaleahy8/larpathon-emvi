@@ -1,7 +1,10 @@
 import { DailyQuerySchema } from "@/lib/schemas";
+import { aiEnabled } from "@/server/ai";
+import { writeDailyCase } from "@/server/case-writer";
 import { createDailyCase } from "@/server/engine";
 import { EngineError } from "@/server/errors";
 import { caseResponse, handle, parse } from "@/server/http";
+import { caseWriter } from "@/server/writer";
 
 export const maxDuration = 30;
 
@@ -13,7 +16,8 @@ export const GET = handle(async (request) => {
   if (date !== utcDate(now) && date !== utcDate(now - 86_400_000)) {
     throw new EngineError("bad_request", "That Daily Case is closed.");
   }
-  return Response.json(caseResponse(createDailyCase(date)), {
+  const secret = aiEnabled() ? (await writeDailyCase(date, caseWriter)).secret : createDailyCase(date);
+  return Response.json(caseResponse(secret), {
     headers: { "Cache-Control": "public, s-maxage=3600" },
   });
 });
