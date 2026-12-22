@@ -143,3 +143,24 @@
     @apply font-sans;
   }
 }
+
+/* Notebook: ruled lines that scroll with the writing, and page turns around the rings. */
+.notebook-lines {
+  background-image: repeating-linear-gradient(to bottom, transparent 0 33px, rgb(47 127 143 / 0.28) 33px 34px);
+  background-attachment: local;
+  scrollbar-color: #cbb98f transparent;
+  scrollbar-width: thin;
+}
+
+/* The page rolls up into the binding: the sheet is cut away behind a curled edge. */
+@keyframes curl-sheet {
+  from { clip-path: inset(0 0 0 0); }
+  to { clip-path: inset(0 100% 0 0); }
+}
+
+@keyframes curl-edge {
+  from { left: 100%; width: 0; }
+  25% { width: 4rem; }
+  75% { width: 4rem; }
+  to { left: 0%; width: 0; }
+}
