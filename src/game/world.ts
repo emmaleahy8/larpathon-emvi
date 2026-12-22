@@ -17,11 +17,16 @@ export const ROOM_RECTS: Record<RoomId, Rect> = {
   arjun_room: { x: 0, y: 0, ...SMALL },
   rohan_room: { x: 240, y: 0, ...SMALL },
   bathroom: { x: 480, y: 0, ...SMALL },
-  living_room: { x: 0, y: 128, w: WORLD.w, h: SMALL.h },
+  living_room: { x: 0, y: 128, w: 480, h: SMALL.h },
   kabir_room: { x: 0, y: 256, ...SMALL },
   dev_room: { x: 240, y: 256, ...SMALL },
-  kitchen: { x: 480, y: 256, ...SMALL },
+  kitchen: { x: 480, y: 128, ...SMALL },
+  your_room: { x: 480, y: 256, ...SMALL },
 };
+
+/** The kitchen and living room are one open-plan space with no wall between them. */
+export const OPEN_PLAN: Rect = { x: 0, y: 128, w: WORLD.w, h: SMALL.h };
+export const isOpenPlan = (id: RoomId) => id === "living_room" || id === "kitchen";
 export const ROOM_IDS = Object.keys(ROOMS) as RoomId[];
 
 export type FurnitureKind =
@@ -66,9 +71,9 @@ export const FURNITURE: Record<RoomId, Furniture[]> = {
     { kind: "sofa", id: "sofa", x: 230, y: 68, w: 68, h: 22 },
     { kind: "lamp", x: 312, y: 74, w: 10, h: 10 },
     { kind: "tablet", id: "shared_tablet", x: 438, y: 4, w: 24, h: 14 },
-    { kind: "table", x: 470, y: 50, w: 66, h: 28 },
-    { kind: "beanbag", x: 652, y: 56, w: 26, h: 18, color: "#e0a526" },
-    { kind: "plant", x: 684, y: 8, w: 14, h: 12 },
+    { kind: "table", x: 390, y: 50, w: 60, h: 28 },
+    { kind: "beanbag", x: 180, y: 90, w: 26, h: 18, color: "#e0a526" },
+    { kind: "plant", x: 414, y: 8, w: 14, h: 12 },
   ],
   kabir_room: [
     { kind: "bookshelf", id: "kabir_bookshelf", x: 20, y: 18, w: 62, h: 12 },
@@ -83,13 +88,19 @@ export const FURNITURE: Record<RoomId, Furniture[]> = {
     { kind: "plant", id: "dev_plant", x: 198, y: 22, w: 16, h: 14 },
     { kind: "table", x: 164, y: 76, w: 36, h: 16 },
   ],
+  your_room: [
+    { kind: "bed", id: "your_bed", x: 18, y: 20, w: 30, h: 48, color: "#e0a526" },
+    { kind: "desk", id: "your_desk", x: 64, y: 18, w: 46, h: 18 },
+    { kind: "wardrobe", id: "your_wardrobe", x: 186, y: 18, w: 32, h: 12 },
+    { kind: "plant", x: 208, y: 92, w: 14, h: 12 },
+  ],
   kitchen: [
-    { kind: "fridge", id: "fridge", x: 20, y: 18, w: 26, h: 16 },
-    { kind: "stove", x: 46, y: 18, w: 26, h: 16 },
-    { kind: "sink", id: "sink", x: 72, y: 18, w: 34, h: 16 },
-    { kind: "counter", x: 150, y: 18, w: 48, h: 16 },
-    { kind: "bin", id: "kitchen_bin", x: 206, y: 20, w: 12, h: 14 },
-    { kind: "table", x: 90, y: 68, w: 60, h: 22 },
+    { kind: "fridge", id: "fridge", x: 20, y: 8, w: 26, h: 16 },
+    { kind: "stove", x: 46, y: 8, w: 26, h: 16 },
+    { kind: "sink", id: "sink", x: 72, y: 8, w: 34, h: 16 },
+    { kind: "counter", x: 150, y: 8, w: 48, h: 16 },
+    { kind: "bin", id: "kitchen_bin", x: 206, y: 10, w: 12, h: 14 },
+    { kind: "table", x: 90, y: 66, w: 60, h: 22 },
   ],
 };
 
@@ -100,7 +111,8 @@ const SPOTS: Record<RoomId, Point[]> = {
   kabir_room: [{ x: 120, y: 74 }],
   dev_room: [{ x: 116, y: 72 }],
   bathroom: [{ x: 50, y: 72 }, { x: 98, y: 58 }, { x: 170, y: 66 }, { x: 60, y: 104 }],
-  living_room: [{ x: 124, y: 88 }, { x: 212, y: 60 }, { x: 560, y: 70 }, { x: 450, y: 60 }],
+  living_room: [{ x: 124, y: 88 }, { x: 212, y: 60 }, { x: 340, y: 56 }, { x: 462, y: 64 }],
+  your_room: [{ x: 128, y: 70 }],
   kitchen: [{ x: 58, y: 60 }, { x: 172, y: 58 }, { x: 180, y: 102 }, { x: 56, y: 104 }],
 };
 
@@ -119,6 +131,7 @@ export function roommateSpot(id: RoommateId, roomId: RoomId): Point {
 /** Just inside the door. The living room has six doors, so it uses its middle. */
 export function entryPoint(roomId: RoomId): Point {
   if (roomId === "living_room") return toWorld(roomId, { x: 368, y: 64 });
+  if (roomId === "kitchen") return toWorld(roomId, { x: 128, y: 104 });
   return toWorld(roomId, { x: 128, y: ROOM_RECTS[roomId].y === 0 ? 106 : 30 });
 }
 
@@ -136,10 +149,9 @@ export const OBJECT_RECTS = Object.fromEntries(
   ),
 ) as Record<ObjectId, Rect>;
 
-export const WALLS: Rect[] = ROOM_IDS.flatMap((id) => {
-  const { x, y, w, h } = ROOM_RECTS[id];
+/** Side walls, a solid outer wall and a wall with a doorway facing the middle. */
+function bedroomWalls({ x, y, w, h }: Rect): Rect[] {
   const sides = [{ x, y, w: TILE, h }, { x: x + w - TILE, y, w: TILE, h }];
-  if (id === "living_room") return sides;
   const doorY = y === 0 ? y + h - TILE : y;
   const solidY = y === 0 ? y : y + h - TILE;
   const doorEnd = DOOR.x + DOOR.w;
@@ -149,7 +161,14 @@ export const WALLS: Rect[] = ROOM_IDS.flatMap((id) => {
     { x, y: doorY, w: DOOR.x, h: TILE },
     { x: x + doorEnd, y: doorY, w: w - doorEnd, h: TILE },
   ];
-});
+}
+
+export const WALLS: Rect[] = [
+  // The open plan only has its two outer ends.
+  { x: OPEN_PLAN.x, y: OPEN_PLAN.y, w: TILE, h: OPEN_PLAN.h },
+  { x: OPEN_PLAN.w - TILE, y: OPEN_PLAN.y, w: TILE, h: OPEN_PLAN.h },
+  ...ROOM_IDS.filter((id) => !isOpenPlan(id)).flatMap((id) => bedroomWalls(ROOM_RECTS[id])),
+];
 
 const SOLIDS: Rect[] = [
   ...WALLS,

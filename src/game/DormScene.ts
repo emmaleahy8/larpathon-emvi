@@ -5,13 +5,16 @@ import type { Target } from "@/lib/store-types";
 import type { ObjectId, RoomId, RoommateId } from "@/lib/types";
 import { C, drawDecor, drawFloors, drawPerson, drawPiece, drawSimpleHouse, drawWalls } from "./art";
 import {
-  FURNITURE, INTERACT_RANGE, OBJECT_RECTS, PLAYER_SPEED, ROOM_IDS, ROOM_RECTS, WORLD, distanceToRect, entryPoint,
-  roomAt, roommateSpot, toWorld, walk, type Point,
+  FURNITURE, INTERACT_RANGE, OBJECT_RECTS, OPEN_PLAN, PLAYER_SPEED, ROOM_IDS, ROOM_RECTS, WORLD, distanceToRect, entryPoint, isOpenPlan, roomAt, roommateSpot, toWorld, walk, type Point,
 } from "./world";
 
 const ROOMMATE_IDS = Object.keys(ROOMMATES) as RoommateId[];
 const ENTER_MS = 400;
 const PAN_MS = 300;
+
+/** What the camera frames for a room. The open plan counts as one room. */
+const viewRect = (id: RoomId) => (isOpenPlan(id) ? OPEN_PLAN : ROOM_RECTS[id]);
+const viewName = (id: RoomId) => (isOpenPlan(id) ? "open_plan" : id);
 
 /** `detail` is 0 for the simple House View and 1 for Room View. */
 interface Shot { x: number; y: number; zoom: number; detail: number }
@@ -86,7 +89,7 @@ export class DormScene extends Phaser.Scene {
     for (const id of ROOM_IDS) {
       const r = ROOM_RECTS[id];
       const label = this.label(ROOMS[id].name.toUpperCase(), 24, "#2b1b1a", "#f3e9d2")
-        .setPosition(r.x + r.w / 2 - (id === "living_room" ? 150 : 0), r.y + 28)
+        .setPosition(r.x + r.w / 2 - (id === "living_room" ? 100 : 0), r.y + 28)
         .setDepth(4);
       this.roomLabels.push(label);
       this.simple.add(label);
@@ -189,10 +192,10 @@ export class DormScene extends Phaser.Scene {
     if (camera.view === "house") {
       return { x: WORLD.w / 2, y: WORLD.h / 2, zoom: Math.min(width / WORLD.w, height / WORLD.h) * 0.96, detail: 0 };
     }
-    const r = ROOM_RECTS[camera.roomId];
+    const r = viewRect(camera.roomId);
     const zoom = Math.min(width / 240, height / 128);
     let x = r.x + r.w / 2;
-    if (camera.roomId === "living_room") {
+    if (isOpenPlan(camera.roomId)) {
       const half = width / zoom / 2;
       x = half * 2 >= WORLD.w ? x : Phaser.Math.Clamp(this.feet.x, half, WORLD.w - half);
     }
@@ -201,7 +204,7 @@ export class DormScene extends Phaser.Scene {
 
   private moveCamera(time: number) {
     const { camera } = useGameStore.getState();
-    const key = camera.view === "house" ? "house" : camera.roomId;
+    const key = camera.view === "house" ? "house" : viewName(camera.roomId);
     if (key !== this.viewKey) {
       this.tweenMs = key === "house" || this.viewKey === "house" ? ENTER_MS : PAN_MS;
       this.tweenAt = time;
@@ -228,7 +231,7 @@ export class DormScene extends Phaser.Scene {
     // Dim the neighbouring rooms so the one you're in stands out.
     this.shade.clear();
     if (camera.view === "room") {
-      const r = ROOM_RECTS[camera.roomId];
+      const r = viewRect(camera.roomId);
       this.shade.fillStyle(C.night, 0.65 * this.shot.detail);
       this.shade.fillRect(-WORLD.w, -WORLD.h, WORLD.w * 3, WORLD.h + r.y);
       this.shade.fillRect(-WORLD.w, r.y + r.h, WORLD.w * 3, WORLD.h * 2);
@@ -245,7 +248,7 @@ export class DormScene extends Phaser.Scene {
     // Labels keep the same size on screen at any zoom.
     for (const label of [...this.roomLabels, this.you, this.prompt]) label.setScale(1 / zoom);
     // Below you in the bottom rooms, so it doesn't cover their names.
-    const low = this.feet.y >= ROOM_RECTS.kitchen.y;
+    const low = this.feet.y >= ROOM_RECTS.your_room.y;
     this.you.setText(low ? "▲ YOU" : "▼ YOU").setPosition(this.feet.x, this.feet.y + (low ? 18 : -26) / zoom);
 
     for (const id of ROOMMATE_IDS) {
@@ -258,7 +261,7 @@ export class DormScene extends Phaser.Scene {
       // In House View, spread the markers so they never overlap.
       const r = ROOM_RECTS[room];
       const i = ROOMMATE_IDS.indexOf(id);
-      if (room === "living_room") marker.setPosition(r.x + 390 + i * 70, r.y + 98);
+      if (room === "living_room") marker.setPosition(r.x + 60 + i * 70, r.y + 108);
       else marker.setPosition(r.x + 150 + (i % 2) * 36, r.y + 58 + i * 14);
       marker.setScale(1 / zoom);
     }
@@ -273,14 +276,16 @@ export class DormScene extends Phaser.Scene {
       const consider = (target: Target, distance: number, x: number, y: number, text: string) => {
         if (distance <= INTERACT_RANGE && (!best || distance < best.distance)) best = { target, distance, x, y, text };
       };
-      for (const item of FURNITURE[room]) {
+      const here = ROOM_IDS.filter((id) => viewName(id) === viewName(room));
+      for (const item of here.flatMap((id) => FURNITURE[id])) {
         if (!item.id) continue;
         const r = OBJECT_RECTS[item.id as ObjectId];
         consider({ kind: "object", id: item.id }, distanceToRect(this.feet, r), r.x + r.w / 2, r.y - 16, OBJECTS[item.id].name);
       }
       for (const id of ROOMMATE_IDS) {
-        if (state.roommateRooms[id] !== room) continue;
-        const spot = roommateSpot(id, room);
+        const at = state.roommateRooms[id];
+        if (!here.includes(at)) continue;
+        const spot = roommateSpot(id, at);
         const distance = Math.hypot(spot.x - this.feet.x, spot.y - this.feet.y);
         consider({ kind: "roommate", id }, distance, spot.x, spot.y - 46, `Talk to ${ROOMMATES[id].name}`);
       }
@@ -303,7 +308,7 @@ export class DormScene extends Phaser.Scene {
       state.camera.view === "house" && state.phase === "investigating" ? this.pointedRoom(this.input.activePointer) : null;
     this.input.setDefaultCursor(room ? "pointer" : "default");
     if (!room) return;
-    const r = ROOM_RECTS[room];
+    const r = viewRect(room);
     this.hover.fillStyle(C.cream, 0.14).fillRect(r.x, r.y, r.w, r.h);
     this.hover.lineStyle(3, C.mustard, 1).strokeRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4);
   }

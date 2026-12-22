@@ -33,6 +33,10 @@ describe("dorm map", () => {
     expect(area).toBe(WORLD.w * WORLD.h);
   });
 
+  it("has no wall between the living room and the kitchen", () => {
+    for (let x = 400; x <= 560; x += 2) expect(isBlocked({ x, y: 232 }), String(x)).toBe(false);
+  });
+
   it("puts every object in the room the contract says", () => {
     for (const id of Object.keys(OBJECTS) as ObjectId[]) {
       expect(FURNITURE[OBJECTS[id].roomId].filter((item) => item.id === id), id).toHaveLength(1);

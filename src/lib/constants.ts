@@ -63,6 +63,7 @@ export const ROOMS: Record<RoomId, { name: string; defaultNote: string }> = {
   kabir_room: { name: "Kabir's Room", defaultNote: "Books stacked by how much they impress visitors." },
   dev_room: { name: "Dev's Room", defaultNote: "Suspiciously tidy. There is a welcome mat." },
   kitchen: { name: "Kitchen", defaultNote: "A place of hope, and then of dishes." },
+  your_room: { name: "Your Room", defaultNote: "Yours. Or so you thought." },
 };
 
 export const OBJECTS: Record<ObjectId, { name: string; roomId: RoomId; defaultNote: string }> = {
@@ -81,6 +82,9 @@ export const OBJECTS: Record<ObjectId, { name: string; roomId: RoomId; defaultNo
   fridge: { name: "Fridge", roomId: "kitchen", defaultNote: "Everything is labelled. Nobody respects the labels." },
   sink: { name: "Sink", roomId: "kitchen", defaultNote: "The dishes are load-bearing now." },
   kitchen_bin: { name: "Kitchen bin", roomId: "kitchen", defaultNote: "Whoever balances the next item loses." },
+  your_desk: { name: "Your desk", roomId: "your_room", defaultNote: "Exactly as you left it. You think." },
+  your_wardrobe: { name: "Your wardrobe", roomId: "your_room", defaultNote: "All your clothes, none of them folded." },
+  your_bed: { name: "Your bed", roomId: "your_room", defaultNote: "Unmade, but unmade by you." },
 };
 
 /** Bedroom objects used by { role, slot } references. */

@@ -1,7 +1,7 @@
 import * as Phaser from "phaser";
 import { ROOMMATES } from "@/lib/constants";
 import type { RoomId, RoommateId } from "@/lib/types";
-import { DOOR, ROOM_IDS, ROOM_RECTS, TILE, WALLS, toWorld, type Furniture, type FurnitureKind } from "./world";
+import { DOOR, ROOM_IDS, ROOM_RECTS, TILE, WALLS, isOpenPlan, toWorld, type Furniture, type FurnitureKind } from "./world";
 
 /** Warm lamplight colours, drawn with flat rectangles only. */
 export const C = {
@@ -20,6 +20,7 @@ const FLOORS: Record<RoomId, { a: number; b: number; flat: number; tiled?: boole
   kabir_room: { a: 0x9b8a62, b: 0x917f59, flat: 0x5f857f },
   dev_room: { a: 0xc59a62, b: 0xbb8f59, flat: 0x7f9a55 },
   kitchen: { a: 0xead9b4, b: 0xd9b98c, flat: 0xc9a05a, tiled: true },
+  your_room: { a: 0xb98560, b: 0xac7955, flat: 0xb07a52 },
 };
 
 type G = Phaser.GameObjects.Graphics;
@@ -59,7 +60,7 @@ export function drawFloors(g: G) {
       }
     }
     // Doormat shows where the door is.
-    if (id !== "living_room") box(g, C.woodDark, x + DOOR.x + 2, y === 0 ? y + h - TILE - 5 : y + TILE + 1, DOOR.w - 4, 4, 0.7);
+    if (!isOpenPlan(id)) box(g, C.woodDark, x + DOOR.x + 2, y === 0 ? y + h - TILE - 5 : y + TILE + 1, DOOR.w - 4, 4, 0.7);
   }
   const rug = (room: RoomId, x: number, y: number, w: number, h: number, color: number) => {
     const p = toWorld(room, { x, y });
@@ -72,6 +73,7 @@ export function drawFloors(g: G) {
   rug("rohan_room", 40, 40, 90, 46, 0x4b3f7a);
   rug("kabir_room", 80, 46, 76, 46, 0x2f6a72);
   rug("dev_room", 76, 46, 84, 44, 0x4a7d40);
+  rug("your_room", 76, 48, 90, 44, 0x9a6a2a);
   rug("bathroom", 30, 50, 50, 14, C.water);
 }
 
@@ -109,6 +111,7 @@ export function drawDecor(g: G) {
   light("kabir_room", 190, 30, 60);
   light("dev_room", 118, 62, 90);
   light("kitchen", 120, 66, 90);
+  light("your_room", 90, 40, 70);
   light("bathroom", 120, 56, 70);
 }
 
@@ -292,7 +295,7 @@ export function drawSimpleHouse(g: G) {
   for (const id of ROOM_IDS) {
     const { x, y, w, h } = ROOM_RECTS[id];
     box(g, FLOORS[id].flat, x, y, w, h);
-    box(g, C.cream, x + 16, y + 16, w - 32, 1, 0.25);
+    if (!isOpenPlan(id)) box(g, C.cream, x + 16, y + 16, w - 32, 1, 0.25);
   }
   drawWalls(g);
   const mark = (room: RoomId, kind: FurnitureKind, x: number, y: number, w: number, h: number, color = 0) => {
@@ -308,6 +311,7 @@ export function drawSimpleHouse(g: G) {
   mark("kabir_room", "bookshelf", 22, 90, 60, 14);
   mark("dev_room", "plant", 34, 88, 20, 18);
   mark("kitchen", "fridge", 26, 80, 32, 22);
+  mark("your_room", "bed", 26, 50, 36, 56, C.mustard);
 }
 
 /** A chunky person drawn around their feet at 0,0. */
