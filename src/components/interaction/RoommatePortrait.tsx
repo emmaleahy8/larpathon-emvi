@@ -17,6 +17,17 @@ export function RoommatePortrait({ id, mood, size }: { id: RoommateId; mood: Moo
       {px(3, 3, 10, 10, "#e8b08a")}
       {px(2, 1, 12, 3, HAIR[id])}
       {px(3, 4, 2, 2, HAIR[id])}
+      {id === "arjun" && <>{px(2, 3, 12, 1, color)}{px(7, 3, 2, 1, "#fff4cb")}</>}
+      {id === "rohan" && <>{px(1, 4, 2, 6, line)}{px(13, 4, 2, 6, line)}{px(1, 6, 1, 3, color)}</>}
+      {id === "kabir" && <>
+        {px(2, 4, 2, 9, HAIR[id])}{px(12, 4, 2, 9, HAIR[id])}
+        {px(3, 9, 1, 2, "#ffd05c")}{px(12, 9, 1, 2, "#ffd05c")}
+        {px(4, 5, 3, 1, line)}{px(9, 4, 3, 1, line)}
+      </>}
+      {id === "dev" && <>
+        {px(11, 0, 4, 4, HAIR[id])}{px(11, 2, 1, 2, "#ec9b95")}
+        {px(2, 4, 1, 7, HAIR[id])}{px(12, 4, 1, 4, HAIR[id])}
+      </>}
       {mood === "caught" ? (
         <>
           {px(5, 6, 2, 3, "#ffffff")}

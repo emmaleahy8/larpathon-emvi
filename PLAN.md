@@ -29,7 +29,7 @@ edits it on `main` and tells Xavi before either of you codes against it.
 | Notebook | 3 tabs: Case (title, description, suspect tickboxes), Clues, Chats. Always visible |
 | Map | 7 rooms, 45×24 tiles of 16 px, one Phaser scene, two camera views. No laundry room; the laundry basket is in the bathroom |
 | Roommate movement | They change rooms only when off-screen, after 4 and 8 actions. No walking paths |
-| Modes | Daily Case and Free Play. Daily uses only human-approved details, so everyone gets identical facts; Free Play uses fresh AI details |
+| Modes | Daily Case and Free Play. Daily uses only human-approved details, so everyone gets identical facts; Free Play invents new incidents and details |
 | Storage | `localStorage` only. **No Supabase**: no accounts or leaderboard, and case state travels in an encrypted token |
 | AI order | Gemini, then Groq, then scripted. Groq's published limits are low (about 100 requests/day per model on the Developer table), so it stays the backup. This replaces my earlier suggestion to use Groq for chat |
 | Screen | Laptop only, 1280×720 and up. Smaller screens see "Best on a laptop" |
@@ -114,9 +114,9 @@ forces it and uses the approved details. Casting is still random, so the names b
 |---|---|---|
 | 0–10s | Voiceover: the real problem. Title screen, "The Missing Pizza" intro | Real problem |
 | 10–25s | House View → click Kitchen → zoom → walk, press E on the bin → pizza box | Explorable place |
-| 25–35s | Shared tablet → accidental photo of Rohan entering the kitchen | Evidence |
-| 35–55s | Type an unusual question to Rohan → "I haven't left my room since five" → select photo, click quote → **CAUGHT LYING** → he points at Dev | AI is the game |
-| 55–68s | Quick cuts: Dev breaks, then **two** pieces of evidence break Arjun, grid filling in | Real deduction |
+| 25–35s | Shared tablet → accidental photo of Ben entering the kitchen | Evidence |
+| 35–55s | Type an unusual question to Ben → "I haven't left my room since five" → select photo, click quote → **CAUGHT LYING** → he points at Dina | AI is the game |
+| 55–68s | Quick cuts: Dina breaks, then **two** pieces of evidence break André, grid filling in | Real deduction |
 | 68–80s | Accuse → reveal names "The Cover-Up" → score → group chat outcome | How you solve it |
 | 80–90s | "One more": a new case with a completely different kind of puzzle. Daily streak, URL on screen | Come back tomorrow |
 
@@ -129,7 +129,7 @@ forces it and uses the approved details. Casting is still random, so the names b
 - Notebook: Case grid, Clues, Chats
 - Accusation, reveal, score, "How do you handle it?" ending, play again
 - All six archetypes, two incidents, and the bonus secret; Daily Case and Free Play
-- The AI picks the archetype and writes the details, checked by code
+- The AI picks a seeded archetype and writes the incident, choices and details, checked by code
 - Scripted fallback, so the game is fully solvable with no AI
 
 **Nice to have, in this order**
@@ -233,7 +233,7 @@ Left column: environment about 68% of the total height, interaction panel about 
 | `--safe` | `#4f8a5b` | Confirmations |
 
 Fonts through `next/font`: Special Elite for headings and stamps, Inter for everything else. Icons: Lucide.
-Roommate colours: Arjun `#d9583b`, Rohan `#6c5ce7`, Kabir `#2f7f8f`, Dev `#5a9e4b`.
+Roommate colours: André `#d9583b`, Ben `#6c5ce7`, Cleo `#2f7f8f`, Dina `#5a9e4b`.
 
 **Folders**
 
@@ -315,82 +315,25 @@ export const ReplySchema = z.object({
 
 ### Call A: case writer
 
-Code prepares everything that must be right; the AI then chooses and decorates.
+#### Story and cast
 
-1. Code makes up to **3 drafts, each with a different archetype**, leaving out the last two archetypes played and, where possible,
-   the last incident. Each draft already has its incident, a solution that suits the archetype, casting, times and bonus on or off.
-2. The AI picks the draft it can make funniest and writes that draft's details, title, intro and jokes, all in one call.
-3. Code checks the details, fills the gaps and runs `validateCase`.
+Temporary names A–D are André, Ben, Cleo and Dina. Use src/lib/cast.ts for display and voice. The legacy IDs are stable save keys. Update fixture strings too if renaming. The six deduction patterns stay separate from the ten comic premises in src/server/narrative.ts.
 
-System:
+Start with a loss the player needs to fix tonight. The seed supplies a grievance, a personal cost and a premise suited to the culprit. The writer knows the culprit and helper's shared past. Use that past to explain a decision without changing anyone's whereabouts. The player should discover a ridiculous consequence behind the original grievance. Keep the revelation in the final summary.
 
-```
-You are the case writer for "Bad Roommates", a comic detective game that treats petty dorm
-disputes like serious crimes. British-style deadpan, absurdly specific, family friendly.
+In generated cases the speaker can change which already unlocked statement comes first. André emphasises timings, Ben offers the smallest admission, Cleo implicates someone else and Dina tries to clear someone. A required next lie always takes priority. The full claim set remains available. Daily, forced and mock routes retain their authored order.
 
-You receive case drafts. The logic of each is finished and correct. You choose one and fill
-its gaps with funny details. You never change the logic.
+The four mathematical shortlists remain private. Do not show candidate answers on evidence cards. Check clue semantics with a live blind playtest because typed answers now depend on the actual prose.
 
-Rules for details:
-- Fill every slot listed for the draft you choose. Follow its brief, grammar and length exactly:
-  your text is dropped into the middle of a fixed sentence.
-- Details must fit the incident, what happened, the confession and the motive given.
-- Slots marked as proof of another slot must obviously match it.
-- Be specific and surprising. Do not reuse the examples or anything in the avoid list.
-- Never include a roommate's name, a clock time, "he" or "she", or any hint of who did it.
-- Secrets are embarrassing or petty, never cruel, criminal, sexual, or about health,
-  religion, ethnicity or anyone's body.
+**Implementation handoff.** Xavi owns Call A in `src/server/case-writer.ts`. Emma supplies the provider adapter and route wiring in E6. See the commented handoff in CLAUDE.md. Keep the synchronous E3 path for AI_MODE=off. Use writeFreeCase or writeDailyCase once per enabled request. The new async entry points return the same SecretCase plus a private detailsSource counter. No API contract changes.
 
-Rules for title, intro and notes:
-- Never use a roommate's name. Never hint at who did it, what happened or why.
-- Notes describe ordinary, unhelpful things. They must not look like evidence.
+Free Play invents a new incident in a single provider request. The writer gets up to three seeded archetype briefs, without the last two played. Each has a location, theme, code-selected cast, fixed answer indexes, four constraints and required detail slots. Recent generated item IDs inform the avoid list. Pizza and mug are whole-case backups.
 
-Plain text only: no emoji, no markdown.
-```
+The model returns JSON `{choice,story}`. The current prompt and exact field checks live in `src/server/generated-incident.ts`. The story supplies an opening, a required revelation, four actions, four motives, four physical observations, details, confession and three outcomes. Guilty Secret needs a linked verbal slip. False Premise needs a lookalike and its explanation. No model-supplied scoring keys, role assignments or challenge links are accepted.
 
-Prompt:
+Code independently intersects the two action sets and two motive sets. Two extra searchable clues carry the second observations. The engine checks the grid against reachable pre-confession evidence and the original scoring tuple. Server-only CaseSpec.limits holds the mappings. These checks establish structural solvability. Playtest language and clue relevance with real replies.
 
-```
-DRAFTS
-{for each draft:}
-Draft {draftId}
-- Kind of puzzle: {archetypeName}. {archetypeLesson}
-- Incident: {incidentTitle}. {incidentIntro}
-- What really happened: {whatLabel}. Motive: {whyLabel}.
-- The culprit will confess: "{confession}"
-- Found at the scene: "{whatProof}"
-- Culprit's personality: {culpritPersona}
-- Liar's personality: {liarPersona}
-- Helper's personality: {helperPersona}
-- Witness's personality: {witnessPersona}
-- Slots (including the bonus slots if this draft has the bonus):
-  {slotId} (max {maxChars} characters): {brief} Example: {example}
-
-AVOID (already used in approved cases): {approved values for these slots}
-
-Choose the draft you can make funniest, then write:
-- choice: its draft id.
-- details: one entry for every slot of that draft.
-- title: a funny case title, at most 6 words.
-- intro: the same facts as its incident intro, retold as a noir detective would, at most
-  45 words. Keep every time and item exactly as given. State only what was seen, never
-  a guess about what happened.
-- objectNotes: one entry for each of these object ids, at most 18 words each: {objectIds}
-- roomNotes: one entry for each of these room ids, at most 14 words each: {roomIds}
-```
-
-**Checks in code**
-
-| Part | Rejected if | Then |
-|---|---|---|
-| `choice` | Not one of the draft ids | Use the first draft with approved details |
-| `details` | Any slot is missing, empty, over its limit, repeated, or contains a roommate's name, `he`/`she`, a clock time, a line break or `{{` | Use an approved set for **the same draft**, with that set's solution. Never mix AI and approved details |
-| `title`, `intro`, notes | Missing, too long (50, 350 and 160 characters), or contains a roommate's name or the incident's `slipKeyword`. The intro must also contain both times | Replace only that field with the default text |
-
-Unknown ids are dropped, as are notes for objects that hold a clue. Code can check form but not meaning, so the matching rule in 6.5 does
-the rest: evidence that must match always shares one slot.
-
-For Daily Cases and forced cases, code sends a single draft and ignores `choice` and `details`.
+Generated IDs begin with `new_`. They are valid history entries, not registry keys. The encrypted case is self-contained. Reject malformed, repeated or inconsistent structured output as a unit. Daily and forced games accept cosmetic text only. In E6 pass the prompts through the provider unchanged. Return parsed JSON, not an SDK envelope. Keep a timeout and use the approved fallback on provider failure.
 
 ### Call B: answer
 
@@ -958,82 +901,57 @@ Ranks: S 90+, A 75+, B 55+, C 35+, D below.
 
 ```ts
 // file: src/lib/constants.ts
+import { cast, names } from "./cast";
 import type { ObjectId, RoomId, RoommateId } from "./types";
 
 export const ACTIONS_TOTAL = 12;
 export const MINUTES_PER_ACTION = 10;
 export const MAX_QUESTION_LENGTH = 200;
+export const MAX_ANSWER_LENGTH = 200;
 
 export const ROOMMATES: Record<RoommateId, {
   name: string; tagline: string; color: string; bedroom: RoomId;
-  persona: string; opener: string; deflections: [string, string, string];
+  persona: string; opener: string; deflections: readonly [string, string, string];
   wrongAccusedLine: string;
 }> = {
   arjun: {
-    name: "Arjun", tagline: "Gym enthusiast", color: "#d9583b", bedroom: "arjun_room",
-    persona: "A gym enthusiast. Confident, impulsive and defensive. Turns everything into protein, reps or discipline. Takes questions as personal attacks.",
-    opener: "Bro, seriously?",
-    deflections: [
-      "That proves nothing except that you skipped leg day.",
-      "Is that meant to scare me? I deadlift.",
-      "Wrong. Next question, I'm between sets.",
-    ],
-    wrongAccusedLine: "Arjun has stopped spotting you at the gym. You now bench alone.",
+    ...cast.arjun, name: names.arjun, color: "#d9583b", bedroom: "arjun_room",
+    wrongAccusedLine: names.arjun + " " + cast.arjun.wrong,
   },
   rohan: {
-    name: "Rohan", tagline: "Gamer", color: "#6c5ce7", bedroom: "rohan_room",
-    persona: "A gamer. Distracted, forgetful and accidentally revealing. Half listening because a match is always loading. Speaks in gaming slang.",
-    opener: "Wait, I'm mid-match.",
-    deflections: [
-      "Huh? That doesn't even hit me. Zero damage.",
-      "I think you've got the wrong lobby.",
-      "Not seeing it, sorry. Also I just died because of you.",
-    ],
-    wrongAccusedLine: "Rohan has changed the Wi-Fi password to 'itwasntme'. Nobody will tell you the capital letters.",
+    ...cast.rohan, name: names.rohan, color: "#6c5ce7", bedroom: "rohan_room",
+    wrongAccusedLine: names.rohan + " " + cast.rohan.wrong,
   },
   kabir: {
-    name: "Kabir", tagline: "Argumentative intellectual", color: "#2f7f8f", bedroom: "kabir_room",
-    persona: "An argumentative intellectual. Calculated and evasive. Corrects your wording, answers questions with questions and treats this as a debate he is winning.",
-    opener: "Define your terms first.",
-    deflections: [
-      "Correlation. Not causation. Do keep up.",
-      "A bold conclusion from a very small sample.",
-      "I reject the premise, and also the evidence.",
-    ],
-    wrongAccusedLine: "Kabir has written a 4,000-word rebuttal and taped it to your door. There is a sequel.",
+    ...cast.kabir, name: names.kabir, color: "#2f7f8f", bedroom: "kabir_room",
+    wrongAccusedLine: names.kabir + " " + cast.kabir.wrong,
   },
   dev: {
-    name: "Dev", tagline: "Overly friendly roommate", color: "#5a9e4b", bedroom: "dev_room",
-    persona: "An overly friendly roommate. Warm, cooperative and terrified of conflict. Offers tea, defends everyone and gets flustered when he has to say something negative.",
-    opener: "Oh! Of course, happy to help.",
-    deflections: [
-      "Oh, I don't think that's quite right, but great effort!",
-      "Hmm, no, but I love how involved you are.",
-      "I don't see how that fits. Shall I make tea?",
-    ],
-    wrongAccusedLine: "Dev has forgiven you out loud, in front of everyone, eleven times.",
+    ...cast.dev, name: names.dev, color: "#5a9e4b", bedroom: "dev_room",
+    wrongAccusedLine: names.dev + " " + cast.dev.wrong,
   },
 };
 
 export const ROOMS: Record<RoomId, { name: string; defaultNote: string }> = {
-  arjun_room: { name: "Arjun's Room", defaultNote: "It smells of protein powder and determination." },
-  rohan_room: { name: "Rohan's Room", defaultNote: "Lit entirely by monitors. The curtains have given up." },
+  arjun_room: { name: names.arjun + "'s Room", defaultNote: cast.arjun.room },
+  rohan_room: { name: names.rohan + "'s Room", defaultNote: cast.rohan.room },
   bathroom: { name: "Bathroom", defaultNote: "Five toothbrushes. Nobody is sure about the fifth." },
   living_room: { name: "Living Room", defaultNote: "The scene of many arguments about the remote." },
-  kabir_room: { name: "Kabir's Room", defaultNote: "Books stacked by how much they impress visitors." },
-  dev_room: { name: "Dev's Room", defaultNote: "Suspiciously tidy. There is a welcome mat." },
+  kabir_room: { name: names.kabir + "'s Room", defaultNote: cast.kabir.room },
+  dev_room: { name: names.dev + "'s Room", defaultNote: cast.dev.room },
   kitchen: { name: "Kitchen", defaultNote: "A place of hope, and then of dishes." },
+  your_room: { name: "Your Room", defaultNote: "Yours. Or so you thought." },
 };
 
 export const OBJECTS: Record<ObjectId, { name: string; roomId: RoomId; defaultNote: string }> = {
   arjun_gym_bag: { name: "Gym bag", roomId: "arjun_room", defaultNote: "One towel. It has seen things." },
-  arjun_bin: { name: "Arjun's bin", roomId: "arjun_room", defaultNote: "Mostly empty protein bar wrappers." },
+  arjun_bin: { name: names.arjun + "'s bin", roomId: "arjun_room", defaultNote: "Mostly empty protein bar wrappers." },
   rohan_desk: { name: "Gaming desk", roomId: "rohan_room", defaultNote: "Three energy drinks, all half finished." },
-  rohan_bin: { name: "Rohan's bin", roomId: "rohan_room", defaultNote: "Full. It has been full since October." },
-  kabir_bookshelf: { name: "Bookshelf", roomId: "kabir_room", defaultNote: "Alphabetical, by author he disagrees with." },
-  kabir_desk: { name: "Kabir's desk", roomId: "kabir_room", defaultNote: "A notebook titled 'Rebuttals, Volume 3'." },
-  dev_bed: { name: "Dev's bed", roomId: "dev_room", defaultNote: "Perfectly made. Slightly unsettling." },
-  dev_plant: { name: "Dev's plant", roomId: "dev_room", defaultNote: "Its name is Susan. There is a label." },
+  rohan_bin: { name: names.rohan + "'s bin", roomId: "rohan_room", defaultNote: "Full. It has been full since October." },
+  kabir_bookshelf: { name: "Bookshelf", roomId: "kabir_room", defaultNote: "Yearbooks with removable friendship tabs." },
+  kabir_desk: { name: names.kabir + "'s desk", roomId: "kabir_room", defaultNote: "A ring light and a list of people who owe her a secret." },
+  dev_bed: { name: names.dev + "'s bed", roomId: "dev_room", defaultNote: "Three borrowed duvets. None of them hers." },
+  dev_plant: { name: names.dev + "'s plant", roomId: "dev_room", defaultNote: "She agreed to plant-sit in October. It is now a tree." },
   bathroom_cabinet: { name: "Bathroom cabinet", roomId: "bathroom", defaultNote: "Eleven shampoos and no plasters." },
   laundry_basket: { name: "Laundry basket", roomId: "bathroom", defaultNote: "Nobody claims the damp sock." },
   sofa: { name: "Sofa", roomId: "living_room", defaultNote: "You find a coin and a crisp. You keep the coin." },
@@ -1041,6 +959,9 @@ export const OBJECTS: Record<ObjectId, { name: string; roomId: RoomId; defaultNo
   fridge: { name: "Fridge", roomId: "kitchen", defaultNote: "Everything is labelled. Nobody respects the labels." },
   sink: { name: "Sink", roomId: "kitchen", defaultNote: "The dishes are load-bearing now." },
   kitchen_bin: { name: "Kitchen bin", roomId: "kitchen", defaultNote: "Whoever balances the next item loses." },
+  your_desk: { name: "Your desk", roomId: "your_room", defaultNote: "Exactly as you left it. You think." },
+  your_wardrobe: { name: "Your wardrobe", roomId: "your_room", defaultNote: "All your clothes, none of them folded." },
+  your_bed: { name: "Your bed", roomId: "your_room", defaultNote: "Unmade, but unmade by you." },
 };
 
 /** Bedroom objects used by { role, slot } references. */
@@ -1843,7 +1764,7 @@ export const pizza: IncidentTemplate = {
 
 1. Seed a random generator: `daily:<date>` for Daily, a random UUID for Free Play.
 2. Choose the case type:
-   - **Free Play:** make up to 3 drafts and let call A choose.
+   - **Free Play:** make up to 3 abstract drafts and let Call A choose and write the incident. Do not restrict the solved indexes to registered outcomes.
    - **Daily:** archetype = (day number − 1) modulo 6 in the order of the table in 6.5, so it changes every day; 2026-12-22 is day 1. The incident and approved set come from the seed.
    - **Forced:** as given, with a seeded approved set.
 3. Pick casting, start time and bonus (50%) from the seed. An approved set brings its own solution.
@@ -1858,7 +1779,7 @@ export const pizza: IncidentTemplate = {
 
 `mock-api.ts` returns these after a 400 ms delay and counts actions down itself. In mock mode the token is always `"mock"`.
 Challenging `c_liar_lie` with `k_photo` returns caught, any challenge using `k_mark` returns partial, and every other challenge returns miss.
-The fixture is the pizza Cover-Up with Arjun as culprit, Dev as helper, Rohan as liar and Kabir as witness.
+The fixture is the pizza Cover-Up with André as culprit, Dina as helper, Ben as liar and Cleo as witness.
 
 ```json
 // file: src/fixtures/public-case.json
@@ -1875,28 +1796,28 @@ The fixture is the pizza Cover-Up with Arjun as culprit, Dev as helper, Rohan as
       {"id": "k_mark", "objectId": "fridge", "title": "The scene", "text": "Eight neatly gnawed crusts, stacked like firewood. Beside it is a fresh mark. Its shape would fit a dented protein shaker."},
       {"id": "k_why", "objectId": "sink", "title": "Another detail", "text": "The label with your name has soaked off and stuck to the sink. Nobody could have known whose pizza it was."},
       {"id": "k_hidden", "objectId": "kitchen_bin", "title": "Hidden evidence", "text": "Pushed right to the bottom: an empty pizza box, wrapped in layer after layer of dinosaur wrapping paper. Somebody hid this."},
-      {"id": "k_photo", "objectId": "shared_tablet", "title": "Accidental photo", "text": "The tablet took a photo by itself at 18:15. Rohan is walking into the kitchen."},
+      {"id": "k_photo", "objectId": "shared_tablet", "title": "Accidental photo", "text": "The tablet took a photo by itself at 18:15. Ben is walking into the kitchen."},
       {"id": "k_wrap", "objectId": "dev_bed", "title": "Leftover material", "text": "Tucked out of sight: more dinosaur wrapping paper."},
       {"id": "k_belonging", "objectId": "bathroom_cabinet", "title": "Hastily washed", "text": "Still wet: a dented protein shaker, with a fresh scrape on the bottom. No name on it."},
-      {"id": "k_alibi", "objectId": "kabir_desk", "title": "Library slip", "text": "Kabir's library slip. In at 17:40, out at 18:40."}
+      {"id": "k_alibi", "objectId": "kabir_desk", "title": "Library slip", "text": "Cleo's library slip. In at 17:40, out at 18:40."}
     ],
     "objectNotes": {
       "arjun_gym_bag": "One towel. It has seen things.",
       "arjun_bin": "Mostly empty protein bar wrappers.",
       "rohan_desk": "Three energy drinks, all half finished.",
       "rohan_bin": "Full. It has been full since October.",
-      "kabir_bookshelf": "Alphabetical, by author he disagrees with.",
-      "dev_plant": "Its name is Susan. There is a label.",
+      "kabir_bookshelf": "Yearbooks with removable friendship tabs.",
+      "dev_plant": "She agreed to plant-sit in October. It is now a tree.",
       "laundry_basket": "Nobody claims the damp sock.",
       "sofa": "You find a coin and a crisp. You keep the coin."
     },
     "roomNotes": {
-      "arjun_room": "It smells of protein powder and determination.",
-      "rohan_room": "Lit entirely by monitors. The curtains have given up.",
+      "arjun_room": "A framed personal best. The record is for falling asleep.",
+      "rohan_room": "A pulley runs from the bed to a second, slightly nearer bed.",
       "bathroom": "Five toothbrushes. Nobody is sure about the fifth.",
       "living_room": "The scene of many arguments about the remote.",
-      "kabir_room": "Books stacked by how much they impress visitors.",
-      "dev_room": "Suspiciously tidy. There is a welcome mat.",
+      "kabir_room": "Two party guest lists. One is marked Safe to Screenshot.",
+      "dev_room": "A half-written resignation from a committee she never joined.",
       "kitchen": "A place of hope, and then of dishes."
     },
     "whatOptions": [
@@ -1927,7 +1848,7 @@ The fixture is the pizza Cover-Up with Arjun as culprit, Dev as helper, Rohan as
   "token": "mock",
   "actionsLeft": 11,
   "reply": {
-    "text": "Wait, I'm mid-match. I haven't left my room since 17:40.",
+    "text": "Can we do this sitting down. I haven't left my room since 17:40.",
     "mood": "nervous",
     "claims": [
       {"id": "c_liar_lie", "speaker": "rohan", "quote": "I haven't left my room since 17:40."}
@@ -1945,10 +1866,10 @@ The fixture is the pizza Cover-Up with Arjun as culprit, Dev as helper, Rohan as
   "stamp": "lying",
   "actionsLeft": 10,
   "reply": {
-    "text": "That is not my good side. OK, I was in the kitchen at 18:15. So was Dev, hiding something and looking guilty.",
+    "text": "That is not my good side. OK, I was in the kitchen at 18:15. So was Dina, hiding something and looking guilty.",
     "mood": "caught",
     "claims": [
-      {"id": "c_liar_saw", "speaker": "rohan", "quote": "OK, I was in the kitchen at 18:15. So was Dev, hiding something and looking guilty."}
+      {"id": "c_liar_saw", "speaker": "rohan", "quote": "OK, I was in the kitchen at 18:15. So was Dina, hiding something and looking guilty."}
     ],
     "source": "scripted"
   }
@@ -2009,11 +1930,11 @@ The fixture is the pizza Cover-Up with Arjun as culprit, Dev as helper, Rohan as
     "what": "eaten",
     "why": "mixup"
   },
-  "summary": "It was Arjun, at 18:05. Dev found the aftermath and hid it to avoid a fight. Rohan saw that, and lied about being there.",
+  "summary": "It was André, at 18:05. Dina found the aftermath and hid it to avoid a fight. Ben saw that, and lied about being there.",
   "timeline": [
-    {"time": "17:40", "text": "Kabir is at the library. Everything is still fine."},
-    {"time": "18:05", "text": "Arjun does it, and leaves a mark."},
-    {"time": "18:15", "text": "Dev hides the evidence. Rohan walks in."},
+    {"time": "17:40", "text": "Cleo is at the library. Everything is still fine."},
+    {"time": "18:05", "text": "André does it, and leaves a mark."},
+    {"time": "18:15", "text": "Dina hides the evidence. Ben walks in."},
     {"time": "18:40", "text": "You find out. Nobody knows anything."}
   ],
   "missedClueIds": [
@@ -2031,8 +1952,8 @@ The fixture is the pizza Cover-Up with Arjun as culprit, Dev as helper, Rohan as
   "incidentId": "pizza",
   "wrongAccusedLine": null,
   "outcomes": {
-    "private_chat": "You talk to Arjun alone. There is an apology, a replacement pizza and a label maker. The house is calm.",
-    "group_chat": "You post the full case file to the group chat. Arjun leaves the group. Kabir adds them back with a heart.",
+    "private_chat": "You talk to André alone. There is an apology, a replacement pizza and a label maker. The house is calm.",
+    "group_chat": "You post the full case file to the group chat. André leaves the group. Cleo adds them back with a heart.",
     "let_it_go": "You say nothing. Two days later there is a pizza in the fridge with your name on it, underlined twice."
   }
 }
@@ -2086,7 +2007,7 @@ None, so there is no SQL. Nothing in the MVP needs shared data.
 **E4. Notebook**
 - Build: Case tab with grid, Clues tab with pins and selection, Chats tab with quotes, "use as evidence" and "challenge".
 - Files: `src/components/notebook/**`.
-- Check: select one item, then two; a third replaces the oldest. Challenging Rohan with the photo strikes his quote through.
+- Check: select one item, then two; a third replaces the oldest. Challenging Ben with the photo strikes his quote through.
 
 **E5. Accusation, reveal, loading**
 - Build: the three screens, including the archetype name and tip, house secrets, "How do you handle it?" and Play Again.
@@ -2097,7 +2018,7 @@ None, so there is no SQL. Nothing in the MVP needs shared data.
 - Merge everything, set `NEXT_PUBLIC_USE_MOCKS=0`. Both play the live site from start to finish. Fix blockers only.
 
 **E6. Real AI** *(waits on I1)*
-- Build: `runAI`, cooldown, answers and caught reactions first; then the case writer with its checks and fallback.
+- Build: `runAI`, cooldown, answers and caught reactions first; then wire the existing Call A case writer as documented in CLAUDE.md.
 - Files: `src/server/ai.ts`, `prompts.ts`, the ask, challenge, case and daily routes.
 - Check: replies show `source: "gemini"`. A wrong Gemini key gives `"groq"`; both wrong gives `"scripted"`. The game still works each time.
   Ten new Free Play cases use at least four archetypes, never repeating either of the last two, and log how often approved details were needed.
@@ -2280,3 +2201,18 @@ Next.js, TypeScript, Phaser, React, Tailwind, shadcn/ui, Zustand, Vercel AI SDK,
 ## What's next
 More kinds of puzzle, roommates who remember past cases, and cases based on players' own dorm disasters.
 ```
+
+## Mystery engine handoff
+
+The six playable graphs live in src/content/archetypes. Pizza and The Great Mugging are registered for all six. Force the second incident with /play?mode=free&archetype=chain_reaction&incident=mug once the UI is connected.
+
+The server now runs two different checks. The existing solver explores legal moves to a confession. The runtime validator also uses src/server/deduction.ts to intersect reachable pre-confession evidence with the 64 possible accusations and compare the surviving tuple with the scoring key. It uses hand-authored exclusions and literal physical proof prefixes. Keep each physical proof at the start of its clue and reserve generated prose for detail slots. Neither check interprets the truth of natural language.
+
+For new content, run the following from the repo root.
+
+    node tools/mystery/check.mjs
+    node tools/mystery/brief.mjs guilty_secret round7 poster coffee karaoke
+
+The second command creates a private AI writing brief with the last two motifs excluded by instruction. The offline planner chooses the six mathematical observations before receiving a story. The checker removes observations one at a time to detect redundant constraints. This stricter authoring exercise is separate from the deliberately redundant challenge routes used in gameplay.
+
+Review the resulting story before mapping it to the incident and archetype contracts in section 6.5. Only include compatible pairs. Register approved content in src/content/incidents/index.ts and run npm test and npm run typecheck. The offline tools and live Free Play share src/server/mystery-math.mjs. Free Play solves seeded graphs before the writer invents the context. The incident registry is needed only for approved fallback, Daily and forced play. The selected role assignments and private alternative lists inform the writer. Playable clues and legal challenges still use the authored templates. The provider cannot set the answer. Daily and forced cases keep approved gameplay.

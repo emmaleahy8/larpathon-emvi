@@ -28,7 +28,7 @@ function deflection(id: RoommateId): Reply {
   return { text: ROOMMATES[id].deflections[1], mood: "normal", claims: [], source: "scripted" };
 }
 
-/** The fixtures only give Rohan something to say, so the mock remembers who was asked. */
+/** The fixtures only give Ben something to say, so the mock remembers who was asked. */
 const speakerOf: Record<string, RoommateId> = { c_liar_lie: "rohan", c_liar_saw: "rohan" };
 
 export const mockApi: Api = {
