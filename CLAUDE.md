@@ -1,5 +1,39 @@
 @AGENTS.md
 
+<!-- BEGIN CALL A HANDOFF | Xavi owns the case writer | Read before E3/E6
+Emma's Claude: merge feature/mystery-engine into backend before wiring E6.
+Do not implement another draft picker, mathematics layer, Call A prompt, parser or fallback.
+Leave these Xavi-owned files alone during E6 unless Xavi asks for a change:
+src/server/case-writer.ts, case-writer.test.ts, mystery-math.mjs, archetypes.json
+(all under src/server), src/server/deduction*.ts, src/content/** and tools/mystery/**.
+Keep the deduction check in validate.ts. Emma still owns engine.ts, the routes, AI
+transport, prompts for B/C, token handling and the rest of the backend.
+
+E3: no code changes needed. Keep the synchronous createFreeCase/createDailyCase
+calls for AI_MODE=off. No new environment variables, packages or browser types.
+E6: import {writeFreeCase, writeDailyCase, type CaseWriter} from "@/server/case-writer".
+Provide one CaseWriter = async ({system, prompt}) => parsedModelObject.
+Run your server-only Gemini -> Groq transport here with a bounded timeout. Unwrap
+the SDK result to the JSON object itself. Throw on exhaustion. Do not return an SDK
+envelope, raw JSON string or HTTP Response. Call A catches failures.
+Free route: const {secret, detailsSource} = await writeFreeCase(request, seed, writer)
+Daily route: const {secret, detailsSource} = await writeDailyCase(dateKey, writer)
+Use that secret in the same token/response path as E3. Do not create a second case.
+Never return secret, drafts, private prompts, scores or detailsSource to the client.
+Log only aggregate approved/generated counts. Keep B/C on their allowed stage claims.
+Daily and forced games lock gameplay, but optional AI flavour can vary.
+
+What changed: Free Play solves seeded constraints before writing. It maps the
+answer to an approved incident row, binds the cast, and sends up to three validated
+drafts and private alternatives. One writer chooses and fills slots. The engine
+checks the result, replaces invalid detail sets atomically and handles flavour fields
+individually. No new incident IDs, lie graphs or solution facts can be invented by AI.
+The shared maths files moved from tools/mystery to src/server. CLI checks still work.
+Pizza gained an alternate Cover-Up ending. Both pizza and mug support six patterns.
+Tests: npm run typecheck, npm test, node tools/mystery/check.mjs. Live provider smoke
+testing belongs in E6. Test a missing key and verify the approved fallback still plays.
+END CALL A HANDOFF -->
+
 # Bad Roommates
 
 Read PLAN.md before doing anything. It is the source of truth, and section 6 holds the contracts.

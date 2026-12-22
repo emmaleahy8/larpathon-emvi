@@ -1,4 +1,5 @@
-import { incidents, plan, rules, solve } from "./logic.mjs";
+import { plan, rules, solve } from "../../src/server/mystery-math.mjs";
+import incidents from "./incidents.json" with { type: "json" };
 
 const [kind, seed, hook, ...avoid] = process.argv.slice(2);
 if (!Object.hasOwn(rules, kind) || !seed || !hook) {

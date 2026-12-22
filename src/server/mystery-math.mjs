@@ -1,7 +1,5 @@
-import {readFileSync} from 'node:fs'
-const read=name=>JSON.parse(readFileSync(new URL(name+'.json',import.meta.url),'utf8'))
-export const rules=read('archetypes'),incidents=read('incidents')
-
+import rules from "./archetypes.json" with { type: "json" }
+export { rules }
 export const ids=[0,1,2,3]
 export function perm(a){return a.length?a.flatMap(x=>perm(a.filter(y=>y!==x)).map(p=>[x,...p])):[[]]}
 const perms=perm(ids)
@@ -35,7 +33,7 @@ export function plan(kind,seed){
  if(!r)throw Error('Unknown pattern')
  const [w,x,y,z]=mix(ids),[j,k,l,h]=mix(ids), sig=mix(ids)
  const [u0,u1]=({
- intersection:[{eligible:mix([w,x,...(j%2?[z]:[])])},{eligible:mix([w,y])}],
+ intersection:[{eligible:mix([w,x])},{eligible:mix([w,y])}],
  window:[{window:j},{available:ids.map(i=>i===w?mix([j,k]):mix([k,l,h]).slice(0,1+i%3))}],
  traceJoin:[{signature:sig[w]},{signatures:sig}],
  precedence:[{before:x,after:y},{before:y,after:w}],
@@ -44,7 +42,7 @@ export function plan(kind,seed){
  })[r.operator]
  const pair=()=>{const [a,b,c,d]=mix(ids);return [mix([a,b,...(d%2?[d]:[])]),mix([a,c])]}
  const [a0,a1]=pair(),[m0,m1]=pair()
- const p={kind,seed,facts:{u0,u1,a0,a1,m0,m1}}
+ const p={kind,seed,actors:[w,x,y,z],facts:{u0,u1,a0,a1,m0,m1}}
  if(solve(p).length!==1)throw Error('Ambiguous graph')
  return p
 }

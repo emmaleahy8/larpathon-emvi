@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { plan, rules, solve } from "./logic.mjs";
+import { plan, rules, solve } from "../../src/server/mystery-math.mjs";
 
 for (const kind of Object.keys(rules)) {
   for (let i = 0; i < 100; i++) {

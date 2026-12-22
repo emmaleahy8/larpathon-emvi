@@ -315,6 +315,8 @@ export const ReplySchema = z.object({
 
 ### Call A: case writer
 
+**Implementation handoff.** Xavi owns Call A in `src/server/case-writer.ts`. Emma supplies the provider adapter and route wiring in E6. See the commented handoff in CLAUDE.md. Keep the synchronous E3 path for AI_MODE=off. Use writeFreeCase or writeDailyCase once per enabled request. The new async entry points return the same SecretCase plus a private detailsSource counter. No API contract changes.
+
 Code prepares everything that must be right; the AI then chooses and decorates.
 
 1. Code makes up to **3 drafts, each with a different archetype**, leaving out the last two archetypes played and, where possible,
@@ -2287,4 +2289,4 @@ For new content, run the following from the repo root.
 
 The second command creates a private AI writing brief with the last two motifs excluded by instruction. The offline planner chooses the six mathematical observations before receiving a story. The checker removes observations one at a time to detect redundant constraints. This stricter authoring exercise is separate from the deliberately redundant challenge routes used in gameplay.
 
-Review the resulting story before mapping it to the incident and archetype contracts in section 6.5. Only include compatible pairs. Register approved content in src/content/incidents/index.ts and run npm test and npm run typecheck. The offline planner does not replace Call A or accept live model output as a scoring key.
+Review the resulting story before mapping it to the incident and archetype contracts in section 6.5. Only include compatible pairs. Register approved content in src/content/incidents/index.ts and run npm test and npm run typecheck. The offline tools and live Free Play share src/server/mystery-math.mjs. Free Play solves seeded graphs until the unique answer fits an approved incident row, with a bounded fallback to the original draft. The selected role assignments and private alternative lists inform the writer. Playable clues and legal challenges still use the authored templates. The provider cannot set the answer. Daily and forced cases keep approved gameplay.
