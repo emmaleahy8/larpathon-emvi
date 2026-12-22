@@ -10,9 +10,11 @@ import { plan, rules, solve } from "./mystery-math.mjs";
 import { seededRandom } from "./random";
 import { validateCase } from "./validate";
 
-const line = (max: number) => z.string().trim().max(max)
+// Models overrun limits and slip in "he" or "she". Allow some length and reword, not reject.
+const neutral = (v: unknown) => typeof v === "string" ? v.replace(/\b(he|she)\b/giu, "they") : v;
+const line = (max: number) => z.preprocess(neutral, z.string().trim().max(Math.ceil(max * 1.6))
   .refine(x => !mentionsRoommate(x) && !/[{}<>\p{Cc}\p{Cf}\p{Zl}\p{Zp}]|\b(he|she)\b|\d{1,2}:\d\d|\b\d{1,2}\s*[ap]m\b/iu.test(x))
-  .pipe(z.string().trim().min(1));
+  .pipe(z.string().trim().min(1)));
 const key = (s: string) => s.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 const four = (limit: number) => z.array(line(limit)).length(4)
   .refine(values => values.every(v => key(v).length > 1) && new Set(values.map(key)).size === 4);
@@ -21,9 +23,12 @@ const storySchema = z.strictObject({
   item: line(50), title: line(76), before: line(148), after: line(148),
   actions: four(72), motives: four(72), observations: four(170),
   props: z.array(line(42)).length(4).optional().catch(undefined),
-  leads: z.array(line(128)).length(3).refine(xs=>new Set(xs.map(key)).size===3),
+  leads: z.array(line(200)).length(3).refine(xs=>new Set(xs.map(key)).size===3),
   revelation: line(240), confession: line(200), details: z.record(z.string(), line(220)),
-  privateChat: line(200), groupChat: line(200), ignore: line(200),
+  // The endings carry no logic, so a missing one gets a stock line.
+  privateChat: line(200).default("You raise it quietly. You get an apology and a biscuit, in that order."),
+  groupChat: line(200).default("You post it in the group chat. Everyone is suddenly very busy."),
+  ignore: line(200).default("You let it go. You will bring it up again in three years."),
   slip: z.strictObject({ word: line(24), quote: line(160), proof: line(160) }).nullish(),
   decoy: z.strictObject({ sighting: line(160), correction: line(160), explanation: line(160) }).nullish(),
 });
@@ -109,7 +114,7 @@ function compatible(s: Story, draft: Draft) {
       forbidden.has(key(s.details[slot.id])))) return false;
   if ([s.before,s.after,s.confession,s.details.motive].some(x=>key(x)===key(s.revelation))) return false;
   const opening = [s.title,s.before,s.after].join(" ");
-  if (key(s.item).length < 3 || !key(s.before).includes(key(s.item)) || /\b(pizzas?|mugs?)\b/i.test(opening)) return false;
+  if (key(s.item).length < 3 || !key(s.before).includes(key(s.item.replace(/^(a|an|the|my|your|some)\s+/i, ""))) || /\b(pizzas?|mugs?)\b/i.test(opening)) return false;
   if (/\b(?:paid shift|before (?:my |your )?shift|deposit|replacement (?:charge|cost))\b/i.test(opening)) return false;
   if (!!s.slip !== (id === "guilty_secret") || !!s.decoy !== (id === "false_premise")) return false;
   if (s.slip) {
@@ -125,13 +130,19 @@ function options(labels: string[], prefix: string) {
 }
 
 export function compileIncident(draft: Draft, raw: unknown, identity: CaseIdentity, recent: string[], reject: (reason:string)=>void = ()=>{}) {
-  const parsed = storySchema.safeParse(raw);
+  // A common slip: the four motive labels arrive under "motive".
+  const story = raw && typeof raw === "object" ? { ...(raw as Record<string, unknown>) } : raw;
+  if (story && typeof story === "object") {
+    const fields = story as Record<string, unknown>;
+    if (!fields.motives && Array.isArray(fields.motive)) { fields.motives = fields.motive; delete fields.motive; }
+  }
+  const parsed = storySchema.safeParse(story);
   if (!parsed.success) {
     reject("Check field types, uniqueness, lengths and forbidden text at: "+parsed.error.issues.map(i=>i.path.join(".")).join(", ").slice(0,240));
     return null;
   }
   const {observations,leads,revelation} = parsed.data;
-  if (!echoes(revelation,observations.join(" "))) {
+  if (!echoes(revelation,[...observations,parsed.data.item,parsed.data.before,parsed.data.after,...Object.values(parsed.data.details)].join(" "))) {
     reject("Repeat one distinctive word from an observation in revelation so the payoff was foreshadowed.");
     return null;
   }
