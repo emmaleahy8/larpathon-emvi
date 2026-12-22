@@ -47,7 +47,7 @@ export function TalkPanel({ id }: { id: RoommateId }) {
     <section className={`${pixelFont.className} h-full border-t-4 border-night bg-panel p-2 text-paper`}>
       <div className={`${notched} flex h-full gap-4 bg-night px-4 py-3`}>
         <div className="flex w-28 shrink-0 flex-col items-center gap-1 text-center">
-          <RoommatePortrait id={id} mood={mood} size={96} />
+          <RoommatePortrait id={id} mood={mood} size={112} speech={busy ? undefined : reply?.text} />
           <h2 className="text-3xl leading-none text-mustard">{name}</h2>
           <p className="text-base leading-none text-paper/60">{tagline}</p>
           <button type="button" onClick={close} className={`${notched} mt-auto cursor-pointer whitespace-nowrap bg-paper/15 px-3 py-1 text-lg`}>

@@ -3,7 +3,9 @@ import { OBJECTS, ROOMMATES, ROOMS } from "@/lib/constants";
 import { useGameStore } from "@/lib/store";
 import type { Target } from "@/lib/store-types";
 import type { ObjectId, RoomId, RoommateId } from "@/lib/types";
-import { C, drawDecor, drawFloors, drawPerson, drawPiece, drawSimpleHouse, drawWalls } from "./art";
+import { ambient, drawClutter, tops } from "./clutter";
+import { drawDark, drawSunlight, drawWindows, motes } from "./light";
+import { C, drawDecor, drawFloors, drawPerson, drawPiece, drawSimpleHouse, drawWallpaper, drawWalls } from "./art";
 import {
   FURNITURE, INTERACT_RANGE, OBJECT_RECTS, OPEN_PLAN, PLAYER_SPEED, ROOM_IDS, ROOM_RECTS, WORLD, distanceToRect, entryPoint, isOpenPlan, roomAt, roommateSpot, toWorld, walk, type Point,
 } from "./world";
@@ -18,6 +20,9 @@ const viewName = (id: RoomId) => (isOpenPlan(id) ? "open_plan" : id);
 
 /** `detail` is 0 for the simple House View and 1 for Room View. */
 interface Shot { x: number; y: number; zoom: number; detail: number }
+
+/** Things that move every few frames. */
+const moving = [...ambient, ...motes];
 
 export class DormScene extends Phaser.Scene {
   private font: string;
@@ -40,6 +45,8 @@ export class DormScene extends Phaser.Scene {
   private tweenAt = 0;
   private tweenMs = 0;
   private caseRef: unknown = null;
+  private moving: Phaser.GameObjects.Graphics[] = [];
+  private tick = -1;
 
   constructor(font: string) {
     super("dorm");
@@ -55,8 +62,25 @@ export class DormScene extends Phaser.Scene {
     drawFloors(floor);
     const walls = this.add.graphics().setDepth(-2);
     drawWalls(walls);
+    drawWallpaper(walls);
+    drawWindows(walls);
     drawDecor(walls);
-    this.detail.add([floor, walls]);
+    const clutter = this.add.graphics().setDepth(-1);
+    drawClutter(clutter);
+    this.detail.add([floor, walls, clutter]);
+    for (const top of tops) {
+      const g = this.add.graphics().setDepth(top.depth);
+      top.draw(g);
+      this.detail.add(g);
+    }
+    const sun = this.add.graphics().setDepth(-0.8);
+    drawSunlight(sun);
+    const dark = this.add.graphics().setDepth(1000);
+    drawDark(dark);
+    this.detail.add([sun, dark]);
+    this.moving = moving.map(({ depth }) => this.add.graphics().setDepth(depth));
+    this.detail.add(this.moving);
+    this.animate(0);
     for (const roomId of ROOM_IDS) {
       for (const item of FURNITURE[roomId]) {
         // Depth follows the bottom edge, so you can stand behind things.
@@ -69,16 +93,17 @@ export class DormScene extends Phaser.Scene {
 
     const house = this.add.graphics();
     drawSimpleHouse(house);
+    drawWindows(house);
     this.simple.add(house);
 
     this.player = this.add.graphics();
-    drawPerson(this.player, C.mustard, C.hair);
+    drawPerson(this.player, "you", C.mustard);
     this.detail.add(this.player);
 
     for (const id of ROOMMATE_IDS) {
       const color = ROOMMATES[id].color;
       const body = this.add.graphics();
-      drawPerson(body, Number.parseInt(color.slice(1), 16), id === "kabir" ? 0x231a1a : id === "dev" ? 0x8a5a2b : C.hair);
+      drawPerson(body, id, Number.parseInt(color.slice(1), 16));
       const name = this.label(ROOMMATES[id].name, 20, color).setDepth(2000);
       this.detail.add([body, name]);
       const marker = this.label(ROOMMATES[id].name, 22, color).setDepth(5);
@@ -181,6 +206,7 @@ export class DormScene extends Phaser.Scene {
     }
 
     this.moveCamera(time);
+    this.animate(time);
     this.placePeople(time, moving);
     this.updateNearby();
     this.drawHover();
@@ -238,6 +264,14 @@ export class DormScene extends Phaser.Scene {
       this.shade.fillRect(-WORLD.w, r.y, WORLD.w + r.x, r.h);
       this.shade.fillRect(r.x + r.w, r.y, WORLD.w * 2, r.h);
     }
+  }
+
+  /** Twinkling lights, steam and screens. Redrawn only when the tick changes. */
+  private animate(time: number) {
+    const tick = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : Math.floor(time / 350);
+    if (tick === this.tick) return;
+    this.tick = tick;
+    moving.forEach((item, i) => item.draw(this.moving[i].clear(), tick));
   }
 
   private placePeople(time: number, moving: boolean) {

@@ -31,8 +31,8 @@ export const ROOM_IDS = Object.keys(ROOMS) as RoomId[];
 
 export type FurnitureKind =
   | "bed" | "weights" | "bench" | "gym_bag" | "bin" | "gaming_desk" | "chair" | "beanbag" | "bath" | "cabinet"
-  | "toilet" | "basket" | "sofa" | "tv" | "table" | "tablet" | "plant" | "shoes" | "lamp" | "bookshelf"
-  | "desk" | "books" | "wardrobe" | "fridge" | "stove" | "sink" | "counter";
+  | "toilet" | "basket" | "sofa" | "tv" | "table" | "tablet" | "plant" | "lamp" | "bookshelf"
+  | "desk" | "books" | "dresser" | "wardrobe" | "fridge" | "stove" | "sink" | "counter";
 
 /** `x` and `y` are inside the room. The rectangle is the solid footprint; art may rise above it. */
 export interface Furniture extends Rect {
@@ -55,6 +55,7 @@ export const FURNITURE: Record<RoomId, Furniture[]> = {
     { kind: "bin", id: "rohan_bin", x: 112, y: 20, w: 12, h: 14 },
     { kind: "bed", x: 192, y: 20, w: 30, h: 48, color: "#6c5ce7" },
     { kind: "beanbag", x: 24, y: 84, w: 26, h: 18, color: "#c8586b" },
+    { kind: "table", x: 146, y: 44, w: 36, h: 16 },
   ],
   bathroom: [
     { kind: "bath", x: 20, y: 20, w: 62, h: 26 },
@@ -65,7 +66,6 @@ export const FURNITURE: Record<RoomId, Furniture[]> = {
   living_room: [
     { kind: "plant", x: 22, y: 8, w: 14, h: 12 },
     { kind: "table", x: 38, y: 52, w: 60, h: 26, color: "#4f8a5b" },
-    { kind: "shoes", x: 160, y: 4, w: 36, h: 10 },
     { kind: "tv", x: 238, y: 4, w: 52, h: 14 },
     { kind: "table", x: 246, y: 38, w: 36, h: 12 },
     { kind: "sofa", id: "sofa", x: 230, y: 68, w: 68, h: 22 },
@@ -81,6 +81,7 @@ export const FURNITURE: Record<RoomId, Furniture[]> = {
     { kind: "chair", x: 182, y: 42, w: 16, h: 12, color: "#2f7f8f" },
     { kind: "bed", x: 192, y: 62, w: 30, h: 46, color: "#2f7f8f" },
     { kind: "books", x: 24, y: 90, w: 18, h: 14 },
+    { kind: "dresser", x: 84, y: 18, w: 28, h: 14 },
   ],
   dev_room: [
     { kind: "bed", id: "dev_bed", x: 20, y: 20, w: 30, h: 48, color: "#5a9e4b" },
