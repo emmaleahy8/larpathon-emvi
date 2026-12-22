@@ -4,7 +4,8 @@ import { useGameStore } from "@/lib/store";
 import type { Target } from "@/lib/store-types";
 import type { ObjectId, RoomId, RoommateId } from "@/lib/types";
 import { ambient, drawClutter, tops } from "./clutter";
-import { C, drawDecor, drawFloors, drawPerson, drawPiece, drawSimpleHouse, drawWalls } from "./art";
+import { drawDark, drawSunlight, drawWindows, motes } from "./light";
+import { C, drawDecor, drawFloors, drawPerson, drawPiece, drawSimpleHouse, drawWallpaper, drawWalls } from "./art";
 import {
   FURNITURE, INTERACT_RANGE, OBJECT_RECTS, OPEN_PLAN, PLAYER_SPEED, ROOM_IDS, ROOM_RECTS, WORLD, distanceToRect, entryPoint, isOpenPlan, roomAt, roommateSpot, toWorld, walk, type Point,
 } from "./world";
@@ -19,6 +20,9 @@ const viewName = (id: RoomId) => (isOpenPlan(id) ? "open_plan" : id);
 
 /** `detail` is 0 for the simple House View and 1 for Room View. */
 interface Shot { x: number; y: number; zoom: number; detail: number }
+
+/** Things that move every few frames. */
+const moving = [...ambient, ...motes];
 
 export class DormScene extends Phaser.Scene {
   private font: string;
@@ -58,6 +62,8 @@ export class DormScene extends Phaser.Scene {
     drawFloors(floor);
     const walls = this.add.graphics().setDepth(-2);
     drawWalls(walls);
+    drawWallpaper(walls);
+    drawWindows(walls);
     drawDecor(walls);
     const clutter = this.add.graphics().setDepth(-1);
     drawClutter(clutter);
@@ -67,7 +73,12 @@ export class DormScene extends Phaser.Scene {
       top.draw(g);
       this.detail.add(g);
     }
-    this.moving = ambient.map(({ depth }) => this.add.graphics().setDepth(depth));
+    const sun = this.add.graphics().setDepth(-0.8);
+    drawSunlight(sun);
+    const dark = this.add.graphics().setDepth(1000);
+    drawDark(dark);
+    this.detail.add([sun, dark]);
+    this.moving = moving.map(({ depth }) => this.add.graphics().setDepth(depth));
     this.detail.add(this.moving);
     this.animate(0);
     for (const roomId of ROOM_IDS) {
@@ -82,6 +93,7 @@ export class DormScene extends Phaser.Scene {
 
     const house = this.add.graphics();
     drawSimpleHouse(house);
+    drawWindows(house);
     this.simple.add(house);
 
     this.player = this.add.graphics();
@@ -259,7 +271,7 @@ export class DormScene extends Phaser.Scene {
     const tick = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : Math.floor(time / 350);
     if (tick === this.tick) return;
     this.tick = tick;
-    ambient.forEach((item, i) => item.draw(this.moving[i].clear(), tick));
+    moving.forEach((item, i) => item.draw(this.moving[i].clear(), tick));
   }
 
   private placePeople(time: number, moving: boolean) {

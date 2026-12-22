@@ -368,7 +368,7 @@ export const ambient: { depth: number; draw: (g: G, tick: number) => void }[] = 
   { depth: -0.5, draw: bulbs("living_room", 228, 1, 120) },
   { depth: ROOM_RECTS.kabir_room.y + 18, draw: bulbs("kabir_room", 148, 17, 64) },
   { depth: ROOM_RECTS.living_room.y + 18.6, draw: screen("living_room", 247, 4, 34) },
-  { depth: ROOM_RECTS.rohan_room.y + 36.6, draw: screen("rohan_room", 44, 6, 18) },
+  { depth: 1001, draw: screen("rohan_room", 44, 6, 18) },
   { depth: ROOM_RECTS.kitchen.y + 24.8, draw: steam("kitchen", 63, 1) },
   { depth: ROOM_RECTS.living_room.y + 78.8, draw: steam("living_room", 82, 52) },
 ];
