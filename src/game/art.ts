@@ -520,22 +520,70 @@ export function drawSimpleHouse(g: G) {
   mark("your_room", "bed", 26, 50, 36, 56, C.mustard);
 }
 
-/** A chunky person drawn around their feet at 0,0. */
-export function drawPerson(g: G, shirt: number, hair: number, style: "short" | "long" | "bun" = "short") {
-  box(g, C.line, -6, -2, 12, 4, 0.3);
-  chunk(g, C.line, -5, -5, 4, 5);
-  chunk(g, C.line, 1, -5, 4, 5);
-  chunk(g, shirt, -7, -13, 14, 10);
-  box(g, C.skin, -6, -7, 2, 3);
-  box(g, C.skin, 4, -7, 2, 3);
-  chunk(g, C.skin, -7, -24, 14, 12);
-  chunk(g, hair, -8, -26, 16, 7);
-  box(g, hair, -7, -21, 3, 4);
-  box(g, C.line, -3, -18, 2, 3);
-  box(g, C.line, 2, -18, 2, 3);
-  if (style === "long") for (const x of [-9, 6]) chunk(g, hair, x, -22, 4, 13);
-  if (style === "bun") {
-    chunk(g, hair, 2, -30, 7, 6);
-    chunk(g, hair, -9, -22, 4, 9);
+export type Who = RoommateId | "you";
+
+/** The same people as the portraits: skin, hair and what makes each one easy to spot. */
+const PEOPLE: Record<Who, { skin: number; hair: number; shine: number }> = {
+  you: { skin: 0xe8b08a, hair: 0x4a2c22, shine: 0x7a4b35 },
+  arjun: { skin: 0xd9a074, hair: 0x4a2c22, shine: 0x7a4b35 },
+  rohan: { skin: 0xecc3a0, hair: 0x3b2a24, shine: 0x6a4d40 },
+  kabir: { skin: 0xc98d66, hair: 0x231a1a, shine: 0x4d3a44 },
+  dev: { skin: 0xe8b08a, hair: 0x8a5a2b, shine: 0xbd8444 },
+};
+
+/** A small person drawn around their feet at 0,0. */
+export function drawPerson(g: G, who: Who, shirt: number) {
+  const { skin, hair, shine } = PEOPLE[who];
+  box(g, 0x1a0f14, -8, -2, 16, 4, 0.22);
+  box(g, 0x1a0f14, -6, -3, 12, 6, 0.16);
+  if (who === "kabir") chunk(g, hair, -9, -24, 18, 17);
+  // Legs and shoes.
+  for (const x of [-5, 1]) {
+    chunk(g, 0x3b3a55, x, -7, 4, 6);
+    box(g, C.line, x - 1, -2, 6, 2);
+  }
+  // Body and arms.
+  chunk(g, shirt, -6, -15, 12, 10);
+  for (const x of [-8, 5]) {
+    chunk(g, who === "arjun" ? skin : shirt, x, -14, 3, 8);
+    box(g, skin, x + 1, -8, 1, 2);
+  }
+  if (who === "arjun") box(g, 0xfff8ec, -3, -11, 6, 1);
+  if (who === "rohan") for (const x of [-2, 1]) box(g, 0xfff8ec, x, -13, 1, 4);
+  if (who === "kabir") box(g, 0xffd05c, -1, -12, 2, 2);
+  if (who === "dev") box(g, 0xfff8ec, -2, -14, 4, 8);
+  if (who === "you") box(g, C.woodDark, -5, -9, 10, 1);
+  // Head.
+  chunk(g, skin, -7, -26, 14, 12);
+  for (const x of [-4, 2]) {
+    box(g, 0xfff8ec, x, -20, 2, 3);
+    box(g, C.line, x, -19, 2, 2);
+  }
+  box(g, 0xa95f4c, -2, -16, 4, 1);
+  // Hair and accessories.
+  chunk(g, hair, -8, -29, 16, 7);
+  box(g, shine, -5, -28, 6, 1);
+  if (who === "you" || who === "rohan") box(g, hair, -7, -23, 4, 3);
+  if (who === "arjun") {
+    box(g, shirt, -7, -24, 14, 2);
+    box(g, 0xfff8ec, -7, -23, 14, 1);
+  }
+  if (who === "rohan") {
+    box(g, C.line, -7, -31, 14, 2);
+    for (const x of [-10, 7]) chunk(g, shirt, x, -24, 3, 8);
+  }
+  if (who === "kabir") {
+    box(g, hair, -7, -23, 7, 2);
+    for (const x of [-9, 7]) box(g, 0xffd05c, x, -17, 2, 3);
+  }
+  if (who === "dev") {
+    chunk(g, hair, 2, -34, 8, 7);
+    box(g, 0xec9b95, 3, -29, 6, 1);
+    for (const x of [-7, 5]) box(g, hair, x, -23, 2, 7);
+    for (const x of [-5, 1]) {
+      box(g, 0x3b3342, x, -21, 4, 1);
+      box(g, 0x3b3342, x, -17, 4, 1);
+    }
+    box(g, 0x3b3342, -1, -19, 2, 1);
   }
 }
