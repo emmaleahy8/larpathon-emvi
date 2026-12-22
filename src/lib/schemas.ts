@@ -30,8 +30,8 @@ export const AccuseRequestSchema = z.object({
   token,
   accusation: z.object({
     who: roommateId,
-    what: id,
-    why: id,
+    what: z.string().trim().min(1).max(200),
+    why: z.string().trim().min(1).max(200),
     evidence: z.array(evidenceRef).max(3),
   }),
   foundClueIds: z.array(id).max(15),

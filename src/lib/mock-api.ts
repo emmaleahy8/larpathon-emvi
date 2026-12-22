@@ -34,12 +34,12 @@ const speakerOf: Record<string, RoommateId> = { c_liar_lie: "rohan", c_liar_saw:
 export const mockApi: Api = {
   async createCase() {
     actionsLeft = ACTIONS_TOTAL;
-    return later(publicCase as CaseResponse);
+    return later(publicCase as unknown as CaseResponse);
   },
 
   async getDaily(date) {
     actionsLeft = ACTIONS_TOTAL;
-    const response = structuredClone(publicCase as CaseResponse);
+    const response = structuredClone(publicCase as unknown as CaseResponse);
     response.case.mode = "daily";
     response.case.dateKey = date;
     return later(response);

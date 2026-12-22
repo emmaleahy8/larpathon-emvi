@@ -23,10 +23,10 @@ edits it on `main` and tells Xavi before either of you codes against it.
 | Time | 19:00 to 21:00. Each question or challenge costs 10 minutes: **12 actions**. Searching and walking are free. No real-time timer |
 | At 0 actions | Questions and challenges are disabled; searching and accusing still work |
 | Failed requests | Cost nothing. Only a successful response spends an action |
-| Accusations | **One per case.** Pick who, what happened, why, and up to 3 pieces of evidence. The screen always defines "who" the same way: "the person whose action finally caused it", which keeps Chain Reaction fair without giving it away |
+| Accusations | **One per case.** Pick who, type what happened and why (AI judges whether it is close enough), and add up to 3 pieces of evidence. The screen always defines "who" the same way: "the person whose action finally caused it", which keeps Chain Reaction fair without giving it away |
 | Catching a lie | One mechanic: select **1 or 2** pieces of evidence (clues or quotes, including the speaker's own), then click a quote from **the roommate you are talking to**. Clicking first; drag is nice-to-have |
 | Quotes | Every factual claim becomes a quote, true or false. The UI never hints which are lies |
-| Notebook | 3 tabs: Case (with Who/What/Why grid), Clues, Chats. Always visible |
+| Notebook | 3 tabs: Case (title, description, suspect tickboxes), Clues, Chats. Always visible |
 | Map | 7 rooms, 45×24 tiles of 16 px, one Phaser scene, two camera views. No laundry room; the laundry basket is in the bathroom |
 | Roommate movement | They change rooms only when off-screen, after 4 and 8 actions. No walking paths |
 | Modes | Daily Case and Free Play. Daily uses only human-approved details, so everyone gets identical facts; Free Play invents new incidents and details |
@@ -879,6 +879,13 @@ messages per roommate.
 | Efficiency | 2 per action left, up to 10. 0 if who is wrong |
 
 Ranks: S 90+, A 75+, B 55+, C 35+, D below.
+
+**Typed answers (changed on the day; this overrides the types and schemas in 6.1 and 6.2)**
+
+- `CaseResponse.case` is `ClientCase`: `PublicCase` without `whatOptions` and `whyOptions`. The lists stay in the token.
+- `Accusation.what` and `why` are the player's own words, 1 to 200 characters. `Reveal.solution.what` and `why` are the true answers in words.
+- `src/server/judge.ts` asks Gemini, then Groq, whether each answer is close enough. With no AI, key words must match.
+- The notebook has no What or Why grid. Marks are `?` Undecided, `✕` Ruled out, `✓` Suspicious.
 
 ### 6.4 `src/lib/constants.ts` and the store
 

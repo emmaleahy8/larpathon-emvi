@@ -24,7 +24,10 @@
       "kabir_bookshelf": "Alphabetical, by author he disagrees with.",
       "dev_plant": "Its name is Susan. There is a label.",
       "laundry_basket": "Nobody claims the damp sock.",
-      "sofa": "You find a coin and a crisp. You keep the coin."
+      "sofa": "You find a coin and a crisp. You keep the coin.",
+      "your_desk": "Exactly as you left it. You think.",
+      "your_wardrobe": "All your clothes, none of them folded.",
+      "your_bed": "Unmade, but unmade by you."
     },
     "roomNotes": {
       "arjun_room": "It smells of protein powder and determination.",
@@ -33,7 +36,8 @@
       "living_room": "The scene of many arguments about the remote.",
       "kabir_room": "Books stacked by how much they impress visitors.",
       "dev_room": "Suspiciously tidy. There is a welcome mat.",
-      "kitchen": "A place of hope, and then of dishes."
+      "kitchen": "A place of hope, and then of dishes.",
+      "your_room": "Yours. Or so you thought."
     },
     "whatOptions": [
       {"id": "eaten", "label": "Someone ate it"},

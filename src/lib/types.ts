@@ -2,7 +2,7 @@ export type RoommateId = "arjun" | "rohan" | "kabir" | "dev";
 
 export type RoomId =
   | "arjun_room" | "rohan_room" | "bathroom" | "living_room"
-  | "kabir_room" | "dev_room" | "kitchen";
+  | "kabir_room" | "dev_room" | "kitchen" | "your_room";
 
 export type ObjectId =
   | "arjun_gym_bag" | "arjun_bin"
@@ -11,7 +11,8 @@ export type ObjectId =
   | "dev_bed" | "dev_plant"
   | "bathroom_cabinet" | "laundry_basket"
   | "sofa" | "shared_tablet"
-  | "fridge" | "sink" | "kitchen_bin";
+  | "fridge" | "sink" | "kitchen_bin"
+  | "your_desk" | "your_wardrobe" | "your_bed";
 
 export type ArchetypeId = "alibi" | "guilty_secret" | "chain_reaction" | "cover_up" | "false_premise" | "anonymous_evidence";
 /** File name in src/content/incidents, e.g. "pizza". */
@@ -77,6 +78,7 @@ export type HandleChoice = "private_chat" | "group_chat" | "let_it_go";
 
 export interface Accusation {
   who: RoommateId;
+  /** Typed by the player. */
   what: string;
   why: string;
   evidence: EvidenceRef[];
@@ -102,6 +104,7 @@ export interface Reveal {
   correct: { who: boolean; what: boolean; why: boolean };
   score: ScoreBreakdown;
   rank: Rank;
+  /** what and why are the true answers in words. */
   solution: { who: RoommateId; what: string; why: string };
   summary: string;
   timeline: TimelineEvent[];
@@ -130,9 +133,12 @@ export interface CreateCaseRequest {
   force?: { archetypeId: ArchetypeId; incidentId: IncidentId };
 }
 
+/** What the browser gets: the list of possible answers stays on the server. */
+export type ClientCase = Omit<PublicCase, "whatOptions" | "whyOptions">;
+
 export interface CaseResponse {
   token: string;
-  case: PublicCase;
+  case: ClientCase;
   actionsLeft: number;
 }
 
