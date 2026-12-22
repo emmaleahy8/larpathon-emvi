@@ -1,11 +1,26 @@
 @AGENTS.md
 
 <!-- BEGIN CALL A HANDOFF | Xavi owns the case writer | Read before E3/E6
+Free Play update after E6 (Xavi). Emma's Gemini/Groq routes and B/C are integrated.
+Keep the Call A prompt, parser and trail together. Do not restore multi-draft selection,
+hard-coded urgency, old length caps or a second retry loop. No action required on B/C.
+narrative.ts picks family, opening, motivation, harm and escalation independently from the six graphs.
+trail.ts maps observations and questions to four actual rooms and an interrogation lead.
+generated-incident.ts validates the story, allows modest length overflow without cutting
+facts, and checks word overlap as a heuristic. This cannot prove semantic fairness.
+case-writer.ts sends one brief and can ask for one corrected story on validation errors.
+writer.ts honours optional repairMs within a 25 s total target. Keep the 30 s route.
+Transport exhaustion goes directly to approved content. No changes to ai.ts, Daily,
+forced cases, client schemas, dialogue, scoring or the solver. Keep the new_ suffix
+intact in reveal history for variety. Never expose that ID during investigation.
+Tests in case-writer.test.ts exercise the trail, 100 consecutive rounds and repair.
+See PLAN.md Call A. Earlier E6 instructions below are historical integration notes.
+
 Cast and story update (Xavi). The four placeholder display names are André, Ben,
 Cleo and Dina. Keep arjun, rohan, kabir and dev as stable internal IDs. Always use
 ROOMMATES[id].name and .persona when wiring B/C. Do not infer names or gender
 from the keys. Cleo and Dina use she/her. See src/lib/cast.ts and src/server/narrative.ts.
-The draft now supplies a cast-specific premise, personal loss and shared history.
+The draft now supplies a cast-specific premise, social or domestic consequence and shared history.
 story.revelation is required. Use the supplied Call A prompt without an older schema.
 Do not pass the draft, final summary, private relationship brief or shortlists to B/C.
 For a caught reply use the actual current stage.leadClaimId, never claimIds[0].
