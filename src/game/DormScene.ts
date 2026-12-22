@@ -91,7 +91,7 @@ export class DormScene extends Phaser.Scene {
     for (const id of ROOMMATE_IDS) {
       const color = ROOMMATES[id].color;
       const body = this.add.graphics();
-      drawPerson(body, Number.parseInt(color.slice(1), 16), id === "kabir" ? 0x231a1a : id === "dev" ? 0x8a5a2b : C.hair);
+      drawPerson(body, Number.parseInt(color.slice(1), 16), id === "kabir" ? 0x231a1a : id === "dev" ? 0x8a5a2b : C.hair, id === "kabir" ? "long" : id === "dev" ? "bun" : "short");
       const name = this.label(ROOMMATES[id].name, 20, color).setDepth(2000);
       this.detail.add([body, name]);
       const marker = this.label(ROOMMATES[id].name, 22, color).setDepth(5);

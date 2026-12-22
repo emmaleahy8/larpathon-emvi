@@ -337,7 +337,7 @@ export function drawSimpleHouse(g: G) {
 }
 
 /** A chunky person drawn around their feet at 0,0. */
-export function drawPerson(g: G, shirt: number, hair: number) {
+export function drawPerson(g: G, shirt: number, hair: number, style: "short" | "long" | "bun" = "short") {
   box(g, C.line, -6, -2, 12, 4, 0.3);
   chunk(g, C.line, -5, -5, 4, 5);
   chunk(g, C.line, 1, -5, 4, 5);
@@ -349,4 +349,9 @@ export function drawPerson(g: G, shirt: number, hair: number) {
   box(g, hair, -7, -21, 3, 4);
   box(g, C.line, -3, -18, 2, 3);
   box(g, C.line, 2, -18, 2, 3);
+  if (style === "long") for (const x of [-9, 6]) chunk(g, hair, x, -22, 4, 13);
+  if (style === "bun") {
+    chunk(g, hair, 2, -30, 7, 6);
+    chunk(g, hair, -9, -22, 4, 9);
+  }
 }
