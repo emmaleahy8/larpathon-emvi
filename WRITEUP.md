@@ -1,38 +1,55 @@
 # Bad Roommates
 
-Living in a shared dorm means your food vanishes, the sink fills up, and everyone says "it wasn't me".
-Our game turns that into a detective case: search the dorm, question four AI roommates, use evidence to
-break their stories, and then decide how to handle it without wrecking the friendship.
+**Live:** https://badroommates.app
+
+## Devpost: the two sentences
+
+Sharing a home means your food vanishes, everyone says "it wasn't me", and you have to find out what
+happened without wrecking the friendship. Bad Roommates turns that into a detective game: you gather
+evidence, question four AI roommates, catch the gaps in their stories, then choose how to handle it.
 
 ## How it plays
-You have until the 9 PM house meeting, and every question costs ten minutes. Walk around the dorm,
-collect clues, and ask your roommates anything in your own words. When a quote doesn't match the evidence, put the
-two together and catch them lying. You get one accusation: who, what happened, and why.
 
-There are six kinds of case. Sometimes everyone has a guilty secret and only one matters. Sometimes the person hiding
-the evidence isn't the one who did it. Sometimes the crime never happened. We never tell you which kind you're in, and learning to spot it is how you improve.
+Something of yours is gone, and the house meeting is at 9 PM. Walk around the flat, search it, and ask
+your roommates anything in your own words. You have 12 questions, and each one costs ten minutes. When a
+quote doesn't match the evidence, put them together and catch the lie. Their story changes and gives you
+a new lead. Then you get one accusation: who did it, what happened and why.
 
-There's a new Daily Case for everyone each day, and Free Play for "okay, one more".
+A notebook holds your clues, every quote and your suspects. You can connect clues and ask for hints for free.
 
-## Why it needs AI
-You can ask anything, and each roommate answers in character while protecting their story. When you break a
-lie, their story changes and gives you a new lead.
+There are six kinds of case, and the game never says which one you're in. Sometimes the person hiding
+evidence isn't the one who did it. Sometimes a witness is honestly wrong. Learning to spot the pattern is
+how you get better.
 
-In Free Play, the AI also picks what kind of puzzle you get and invents its details: the embarrassing hobbies, the
-suspicious objects, the terrible excuses. The logic underneath is ours. We designed each kind of puzzle by hand, and code
-checks every case before you see it, so the AI can surprise you without breaking the mystery.
+The Daily Case gives everyone the same facts each day, with a streak and a spoiler-free result to share.
+Free Play is for "okay, one more".
 
-A roommate's AI isn't told a secret until you've earned it, so it can't be tricked into giving the answer away.
-Automated tests check that every kind of case can be solved, even if you miss a clue, and that only one answer fits.
+## How it uses AI
+
+- **Roommates:** they answer free-text questions in character, and react when you catch them out.
+- **New cases:** in Free Play the AI writes the incident, the physical evidence and the excuses.
+- **Judging:** you type what happened and why in your own words, and the AI decides if it's close enough.
+
+The AI doesn't decide the truth. Code picks the logic puzzle, the roles and the solution before the AI
+writes anything, and checks the story before it can be played. A story that fails is replaced by a
+hand-written case. Those checks cover structure and logic links, not whether every sentence is convincing.
+
+A roommate's AI is only given what that roommate is allowed to say at that moment, so you can't talk it
+into revealing a locked secret. A reply that makes up a time is thrown away.
 
 ## AI models used
-- Google Gemini 3.5 Flash-Lite: choosing and writing cases, and roommate dialogue
-- OpenAI gpt-oss-20b on Groq: automatic backup
-- If both are unavailable, pre-written replies keep the game playable
-- We used Claude Code to help plan and build the project
+
+- **Google Gemini 3.5 Flash-Lite:** case writing, roommate dialogue and judging answers
+- **OpenAI gpt-oss-20b on Groq:** automatic backup
+- If both are unavailable, hand-written cases, scripted replies and word matching keep the game playable
+- **Claude Code** was used to plan and build the project
+
+Both game models are used on free API tiers.
 
 ## Built with
+
 Next.js, TypeScript, Phaser, React, Tailwind, shadcn/ui, Zustand, Vercel AI SDK, Vercel, Name.com
 
 ## What's next
-More kinds of puzzle, roommates who remember past cases, and cases based on players' own dorm disasters.
+
+More AI-written cases passing our checks, more kinds of puzzle, and roommates who remember past cases.
