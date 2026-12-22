@@ -29,7 +29,7 @@ describe("AI replies", () => {
   });
 
   test("are replaced if they make up a time", async () => {
-    for (const reply of ["It was 03:33, actually.", "About seventeen minutes past five."]) {
+    for (const reply of ["It was 03:33, actually.", "About seventeen minutes past five.", "That was zero point three hours ago."]) {
       says(reply, []);
       expect((await answer(secret, newProgress(), lie.speaker, "When?")).reply.source).toBe("scripted");
     }

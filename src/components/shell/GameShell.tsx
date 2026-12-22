@@ -15,7 +15,7 @@ export function GameShell() {
 
   return (
     // The bottom panel grows while you talk to someone.
-    <main className={`grid h-dvh grid-cols-[7fr_3fr] overflow-hidden ${talking ? "grid-rows-[8fr_56fr_36fr]" : "grid-rows-[8fr_68fr_24fr]"}`}>
+    <main className={`grid h-dvh grid-cols-[7fr_3fr] overflow-hidden ${talking ? "grid-rows-[8fr_50fr_42fr]" : "grid-rows-[8fr_68fr_24fr]"}`}>
       <div className="col-span-2">
         <HeaderBar />
       </div>

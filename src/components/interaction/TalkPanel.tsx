@@ -57,8 +57,8 @@ export function TalkPanel({ id }: { id: RoommateId }) {
 
         <div className="flex min-w-0 flex-[3] flex-col gap-2">
           <div className="min-h-0 flex-1 overflow-y-auto" aria-live="polite">
-            {asked && <p className="text-lg leading-tight text-paper/50">You: {asked.text}</p>}
-            <p className="text-2xl leading-tight">
+            {asked && <p className="truncate text-lg leading-tight text-paper/50">You: {asked.text}</p>}
+            <p className={`leading-tight ${(reply?.text.length ?? 0) > 110 ? "text-xl" : "text-2xl"}`}>
               {busy ? "…" : (reply?.text ?? "Yes? Make it quick.")}
             </p>
           </div>

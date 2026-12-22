@@ -100,7 +100,7 @@ export class DormScene extends Phaser.Scene {
     drawWindows(house);
     this.simple.add(house);
 
-    this.evidence=this.add.graphics().setDepth(995);
+    this.evidence=this.add.graphics().setDepth(1001);
     this.detail.add(this.evidence);
     this.caseRef=null;
     this.player = this.add.graphics();
