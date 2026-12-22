@@ -28,6 +28,13 @@ describe("AI replies", () => {
     expect([result.reply.mood, result.reply.source]).toEqual(["nervous", "gemini"]);
   });
 
+  test("are replaced if they make up a time", async () => {
+    for (const reply of ["It was 03:33, actually.", "About seventeen minutes past five."]) {
+      says(reply, []);
+      expect((await answer(secret, newProgress(), lie.speaker, "When?")).reply.source).toBe("scripted");
+    }
+  });
+
   test("never see locked facts in the prompt", async () => {
     says("No.", []);
     await answer(secret, newProgress(), lie.speaker, "Well?");

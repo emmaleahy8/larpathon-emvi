@@ -32,7 +32,8 @@ ${claimIds.map((claimId) => `[${claimId}] ${claimById(secret, claimId).quote}`).
 RULES
 1. Reply in character, in 1 or 2 sentences, at most 40 words. Be funny through personality.
 2. Answer what was actually asked. If one of your facts answers it, state that fact clearly,
-   keeping its times and places exact, and put its id in claimIds.
+   keeping its times and places exact, and put its id in claimIds. Copy every time exactly, as digits.
+   This overrides your personality: never correct, round or add a time.
 3. Only put an id in claimIds if your reply really states that fact. State at most one new fact.
 4. Never invent times, places, sightings, objects or actions by anyone. If your facts do not
    cover the question, say you don't know or dodge it in character, with claimIds empty.
@@ -51,6 +52,15 @@ function trim(text: string) {
   if (clean.length <= MAX_REPLY) return clean;
   const cut = clean.slice(0, MAX_REPLY);
   return cut.slice(0, Math.max(cut.lastIndexOf("."), cut.lastIndexOf("!"), cut.lastIndexOf("?")) + 1);
+}
+
+const CLOCK = /\b\d{1,2}[:.]\d\d\b/g;
+const SPOKEN_TIME = /\b(minutes? (past|to)|half past|quarter (past|to)|o['’]clock)\b/i;
+
+/** A made-up time would be a false clue, so a reply with one is thrown away. */
+function inventsTime(secret: SecretCase, text: string, claimIds: string[]) {
+  const facts = [secret.public.intro, ...claimIds.map((id) => claimById(secret, id).quote)].join(" ");
+  return SPOKEN_TIME.test(text) || (text.match(CLOCK) ?? []).some((time) => !facts.includes(time.replace(".", ":")));
 }
 
 /** The fact must be heard even if the model forgot to say it. */
@@ -92,8 +102,8 @@ ${nudge ? (nudge.kind === "slip" ? `Without noticing, let slip fact ${fact}.` : 
   let mood: Reply["mood"] = "normal";
   let source: Reply["source"] = "scripted";
 
-  if (result && text) {
-    const permitted = nudge ? [...allowed, nudge.claimId] : allowed;
+  const permitted = nudge ? [...allowed, nudge.claimId] : allowed;
+  if (result && text && !inventsTime(secret, text, permitted)) {
     said = { text, claimIds: [...new Set(result.data.claimIds)].filter((claimId) => permitted.includes(claimId)) };
     if (nudge) said = mustSay(secret, said.text, said.claimIds, nudge.claimId);
     mood = result.data.mood === "normal" ? "normal" : "nervous";
@@ -141,7 +151,8 @@ At most 45 words.`,
   });
 
   const text = result ? trim(result.data.reply) : "";
-  if (!result || !text) return outcome;
+  const facts = [claimId, ...allowedClaimIds(secret, outcome.progress, id), stage.leadClaimId!];
+  if (!result || !text || inventsTime(secret, text, facts)) return outcome;
 
   const lead = stage.leadClaimId!;
   const said = mustSay(secret, text, result.data.claimIds.includes(lead) ? [lead] : [], lead);
