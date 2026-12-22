@@ -2,8 +2,9 @@
 
 import { useEffect } from "react";
 import { notched, pixelFont } from "@/components/shell/pixel";
-import { OBJECTS, ROOMMATES, ROOMS } from "@/lib/constants";
+import { OBJECTS, ROOMS } from "@/lib/constants";
 import { useGameStore } from "@/lib/store";
+import { TalkPanel } from "./TalkPanel";
 import type { ObjectId, RoomId } from "@/lib/types";
 
 const OBJECT_IDS = Object.keys(OBJECTS) as ObjectId[];
@@ -12,7 +13,7 @@ const OBJECT_IDS = Object.keys(OBJECTS) as ObjectId[];
 const sharesSpace = (a: RoomId, b: RoomId) =>
   a === b || [a, b].every((room) => room === "kitchen" || room === "living_room");
 
-/** Explore and inspect states. Step X4 builds the talk state. */
+/** Explore and inspect states. Talking has its own panel. */
 export function InteractionPanel() {
   const panel = useGameStore((state) => state.panel);
   const camera = useGameStore((state) => state.camera);
@@ -29,6 +30,8 @@ export function InteractionPanel() {
     return () => window.removeEventListener("keydown", onKey);
   }, [panel.kind, close]);
 
+  if (panel.kind === "talk") return <TalkPanel key={panel.roommateId} id={panel.roommateId} />;
+
   let title = "The dorm";
   let tag: string | null = null;
   let text = "Your roommates all say it wasn't them. Pick a room and start searching.";
@@ -43,10 +46,6 @@ export function InteractionPanel() {
       tag = "Nothing useful";
       text = gameCase?.objectNotes[panel.objectId] ?? OBJECTS[panel.objectId].defaultNote;
     }
-  } else if (panel.kind === "talk") {
-    title = ROOMMATES[panel.roommateId].name;
-    tag = ROOMMATES[panel.roommateId].tagline;
-    text = "Questions arrive in step X4.";
   } else if (camera.view === "room") {
     const room = camera.roomId;
     title = ROOMS[room].name;
