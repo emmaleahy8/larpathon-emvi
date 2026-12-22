@@ -62,7 +62,7 @@ export const mockApi: Api = {
     if (claimId === "c_liar_lie" && uses("k_photo")) response = caught as ChallengeResponse;
     else if (uses("k_mark")) response = partial as ChallengeResponse;
 
-    const speaker = speakerOf[claimId];
+    const speaker = speakerOf[claimId ?? ""];
     const reply =
       response.result === "no_match" && speaker ? deflection(speaker) : response.reply;
     return later({ ...response, reply, actionsLeft: left });

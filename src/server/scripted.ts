@@ -55,6 +55,12 @@ export function scriptedReply(secret: SecretCase, progress: CaseProgress, id: Ro
       : allowedClaimIds(secret, progress, id).find((item) => !progress.revealedClaimIds.includes(item));
   const { opener, deflections } = ROOMMATES[id];
 
-  if (!claimId) return { text: deflections[progress.asked[id] % deflections.length], claimIds: [] };
-  return { text: `${opener} ${claimById(secret, claimId).quote}`, claimIds: [claimId] };
+  if (!claimId) {
+    const used = progress.history[id].map((entry) => entry.text);
+    const unused = deflections.find((line) => !used.includes(line));
+    return { text: unused ?? "That's everything I've got. Ask someone else.", claimIds: [] };
+  }
+  // The catchphrase only once, so answers don't all start the same way.
+  const quote = claimById(secret, claimId).quote;
+  return { text: progress.asked[id] === 0 ? `${opener} ${quote}` : quote, claimIds: [claimId] };
 }

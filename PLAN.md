@@ -884,6 +884,8 @@ Ranks: S 90+, A 75+, B 55+, C 35+, D below.
 
 **Typed answers (changed on the day; this overrides the types and schemas in 6.1 and 6.2)**
 
+**Call them out:** `POST /api/challenge` without `claimId` takes `roommateId` and shows them the evidence for one action. If it disproves something they would say, they are caught and `brokenClaimId` names it.
+
 - `CaseResponse.case` is `ClientCase`: `PublicCase` without `whatOptions` and `whyOptions`. The lists stay in the token.
 - `Accusation.what` and `why` are the player's own words, 1 to 200 characters. `Reveal.solution.what` and `why` are the true answers in words.
 - `src/server/judge.ts` asks Gemini, then Groq, whether each answer is close enough. With no AI, key words must match.

@@ -25,7 +25,9 @@ export const AskRequestSchema = z.object({
   roommateId,
   question: z.string().trim().min(1).max(200),
 });
-export const ChallengeRequestSchema = z.object({ token, claimId: id, evidence: z.array(evidenceRef).min(1).max(2) });
+export const ChallengeRequestSchema = z
+  .object({ token, claimId: id.optional(), roommateId: roommateId.optional(), evidence: z.array(evidenceRef).min(1).max(2) })
+  .refine((body) => body.claimId || body.roommateId);
 export const AccuseRequestSchema = z.object({
   token,
   accusation: z.object({

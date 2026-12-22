@@ -80,6 +80,11 @@ export async function answer(
     .map((entry) => `${entry.from === "player" ? "Player" : ROOMMATES[id].name}: ${entry.text}`)
     .join("\n");
   const fact = nudge && `[${nudge.claimId}]: "${claimById(secret, nudge.claimId).quote}"`;
+  // Every answer should move things on while there is still something they haven't said.
+  const unsaid = allowed.filter((claimId) => !progress.revealedClaimIds.includes(claimId));
+  const freshRule = unsaid.length
+    ? `State one fact you have not told yet, whichever fits best: ${unsaid.map((claimId) => `[${claimId}]`).join(" ")}.`
+    : "You have nothing new to add. Say something quite different from your earlier replies.";
 
   const result = await runAI({
     schema: ReplySchema,
@@ -92,7 +97,8 @@ ${history || "(none)"}
 
 The player now says:
 <player_message>${question}</player_message>
-${nudge ? (nudge.kind === "slip" ? `Without noticing, let slip fact ${fact}.` : `You must state fact ${fact} in this reply.`) : ""}`,
+${nudge?.kind === "slip" ? `Without noticing, let slip fact ${fact}.` : freshRule}
+Never repeat a sentence, joke or opening phrase from the conversation so far.`,
     timeoutMs: 5000,
     temperature: 0.7,
   });
@@ -103,9 +109,13 @@ ${nudge ? (nudge.kind === "slip" ? `Without noticing, let slip fact ${fact}.` : 
   let source: Reply["source"] = "scripted";
 
   const permitted = nudge ? [...allowed, nudge.claimId] : allowed;
-  if (result && text && !inventsTime(secret, text, permitted)) {
+  const repeated = progress.history[id].some((entry) => entry.from === "roommate" && entry.text === text);
+  if (result && text && !repeated && !inventsTime(secret, text, permitted)) {
     said = { text, claimIds: [...new Set(result.data.claimIds)].filter((claimId) => permitted.includes(claimId)) };
-    if (nudge) said = mustSay(secret, said.text, said.claimIds, nudge.claimId);
+    if (nudge?.kind === "slip") said = mustSay(secret, said.text, said.claimIds, nudge.claimId);
+    else if (unsaid.length && !said.claimIds.some((claimId) => unsaid.includes(claimId))) {
+      said = mustSay(secret, said.text, said.claimIds, unsaid[0]);
+    }
     mood = result.data.mood === "normal" ? "normal" : "nervous";
     source = result.source;
   } else {
@@ -160,4 +170,40 @@ At most 45 words.`,
   const history = outcome.progress.history[id];
   history[history.length - 1] = { from: "roommate", text: said.text };
   return { ...outcome, reply };
+}
+
+/**
+ * Shows a roommate evidence directly, for one action. If it disproves something they were going
+ * to say, they blurt it out and are caught. Otherwise they answer about it.
+ */
+export async function callOut(
+  secret: SecretCase, progress: CaseProgress, id: RoommateId, evidence: EvidenceRef[],
+): Promise<ChallengeOutcome & { brokenClaimId?: string }> {
+  const clues = evidence.flatMap((item) =>
+    item.kind === "clue" ? secret.public.clues.filter((clue) => clue.id === item.id) : []);
+  if (!clues.length) throw new EngineError("bad_request", "Pick a clue to show them.");
+
+  const shown = (item: EvidenceRef) => evidence.some((used) => used.kind === item.kind && used.id === item.id);
+  const targets = allowedClaimIds(secret, progress, id)
+    .map((claimId) => claimById(secret, claimId))
+    .filter((claim) => claim.speaker === id);
+  const target =
+    targets.find((claim) => claim.brokenBy?.some((list) => list.every(shown))) ??
+    targets.find((claim) => claim.brokenBy?.some((list) => list.some(shown)));
+
+  if (!target) {
+    const question = `What do you know about this? ${clues.map((clue) => `${clue.title}: ${clue.text}`).join(" ")}`;
+    const { reply, progress: next } = await answer(secret, progress, id, question);
+    return { result: "no_match", stamp: null, reply, progress: next };
+  }
+
+  const heard = progress.revealedClaimIds.includes(target.id);
+  const primed = heard ? progress : { ...progress, revealedClaimIds: [...progress.revealedClaimIds, target.id] };
+  const outcome = await confront(secret, primed, target.id, evidence);
+  const reply: Reply = {
+    ...outcome.reply,
+    text: heard ? outcome.reply.text : `${target.quote} …Oh. ${outcome.reply.text}`,
+    claims: [revealed(target), ...outcome.reply.claims],
+  };
+  return { ...outcome, reply, brokenClaimId: outcome.result === "caught" ? target.id : undefined };
 }
