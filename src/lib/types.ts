@@ -157,8 +157,9 @@ export interface AskResponse {
 
 export interface ChallengeRequest {
   token: string;
-  /** The quote being challenged. */
-  claimId: string;
+  /** The quote being challenged. Leave out, with roommateId, to show them evidence directly. */
+  claimId?: string;
+  roommateId?: RoommateId;
   /** 1 or 2 different items. */
   evidence: EvidenceRef[];
 }
@@ -170,6 +171,8 @@ export interface ChallengeResponse {
   /** Which stamp to show. Null unless caught. */
   stamp: "lying" | "mistaken" | null;
   reply: Reply;
+  /** The quote that was broken, when calling someone out. */
+  brokenClaimId?: string;
   actionsLeft: number;
 }
 

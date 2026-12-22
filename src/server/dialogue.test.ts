@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 import { runAI } from "./ai";
-import { answer, confront } from "./dialogue";
+import { answer, callOut, confront } from "./dialogue";
 import { createFreeCase } from "./engine";
 import { newProgress } from "./progress";
 
@@ -24,7 +24,7 @@ describe("AI replies", () => {
   test("can't reveal a fact the roommate isn't allowed yet", async () => {
     says("I did it all.", ["c_cul_confess", "c_liar_saw"]);
     const result = await answer(secret, newProgress(), lie.speaker, "Confess.");
-    expect(result.reply.claims).toEqual([]);
+    expect(result.reply.claims.map((claim) => claim.id)).toEqual([lie.id]);
     expect([result.reply.mood, result.reply.source]).toEqual(["nervous", "gemini"]);
   });
 
@@ -43,12 +43,31 @@ describe("AI replies", () => {
     expect(sent).not.toContain("c_liar_saw");
   });
 
-  test("always carry the next fact after a wasted question", async () => {
+  test("always add something new if the AI doesn't", async () => {
     says("Dunno.", []);
     const first = await answer(secret, newProgress(), lie.speaker, "Nice weather?");
-    const second = await answer(secret, first.progress, lie.speaker, "Still nice?");
-    expect(second.reply.claims.map((claim) => claim.id)).toEqual([lie.id]);
-    expect(second.reply.text).toContain(lie.quote);
+    expect(first.reply.claims.map((claim) => claim.id)).toEqual([lie.id]);
+    expect(first.reply.text).toContain(lie.quote);
+  });
+
+  test("calling someone out with the right clue catches them in one action", async () => {
+    ai.mockResolvedValue(null);
+    const result = await callOut(secret, newProgress(), lie.speaker, [{ kind: "clue", id: "k_photo" }]);
+    expect([result.result, result.brokenClaimId]).toEqual(["caught", lie.id]);
+    expect(result.reply.text).toContain(lie.quote);
+    expect(result.progress.actionsLeft).toBe(newProgress().actionsLeft - 1);
+  });
+
+  test("never say the same thing twice in a row", async () => {
+    ai.mockResolvedValue(null);
+    let progress = newProgress();
+    const said: string[] = [];
+    for (let i = 0; i < 5; i++) {
+      const result = await answer(secret, progress, lie.speaker, "Well?");
+      progress = result.progress;
+      said.push(result.reply.text);
+    }
+    expect(new Set(said.slice(0, 4)).size).toBe(4);
   });
 
   test("a caught lie still gives its lead if the AI forgets it", async () => {

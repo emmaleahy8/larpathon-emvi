@@ -284,6 +284,40 @@ export const useGameStore = create<GameStore>()((set, get) => {
       }
     },
 
+    async callOut() {
+      const ready = canAct();
+      if (!ready) return;
+      const { state, token, roommateId } = ready;
+      const evidence = state.selectedEvidence;
+      const titles = evidence.flatMap((ref) =>
+        ref.kind === "clue" ? (state.case?.clues.filter((clue) => clue.id === ref.id).map((clue) => clue.title) ?? []) : []);
+      if (!titles.length) return;
+      const run = caseRun;
+      addMessage(roommateId, message("player", `Called out: ${titles.join(" and ")}`, state.actionsLeft));
+      set({ busy: true });
+      try {
+        const response = await api.challenge({ token, roommateId, evidence });
+        if (run !== caseRun) return;
+        const { reply, result, brokenClaimId } = response;
+        const caught = result === "caught";
+        addMessage(roommateId, message("roommate", reply.text, response.actionsLeft, reply.claims));
+        set((current) => ({
+          busy: false,
+          token: response.token,
+          actionsLeft: response.actionsLeft,
+          quotes: mergeQuotes(current.quotes, reply.claims),
+          moods: { ...current.moods, [roommateId]: reply.mood },
+          brokenClaimIds: brokenClaimId ? [...current.brokenClaimIds, brokenClaimId] : current.brokenClaimIds,
+          caughtCount: current.caughtCount + (caught ? 1 : 0),
+          lastStamp: caught ? response.stamp : current.lastStamp,
+          selectedEvidence: result === "partial" ? current.selectedEvidence : [],
+        }));
+        set({ roommateRooms: movedRoommates(get()) });
+      } catch (error) {
+        if (run === caseRun) actionFailed(roommateId, error);
+      }
+    },
+
     cycleMark(key) {
       set((state) => ({ marks: { ...state.marks, [key]: NEXT_MARK[state.marks[key] ?? "blank"] } }));
     },
