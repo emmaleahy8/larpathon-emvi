@@ -1,6 +1,7 @@
+import { investigation } from "@/lib/investigation";
 import { candidates } from "./deduction";
 import { bonusSecret } from "@/content/archetypes";
-import { ROOMMATES } from "@/lib/constants";
+import { ROOMMATES, OBJECTS } from "@/lib/constants";
 import type { Claim, EvidenceRef, SecretCase, TemplateClaim, TemplateClue } from "@/lib/types";
 import type { CaseSpec } from "./engine";
 
@@ -50,6 +51,15 @@ export function validateCase(secret: SecretCase, spec: CaseSpec): string[] {
   const claimIds = secret.claims.map((claim) => claim.id);
   const ids = [...clueIds, ...claimIds];
   const exists = (item: EvidenceRef) => (item.kind === "clue" ? clueIds : claimIds).includes(item.id);
+
+  const pairs = investigation(clues);
+  const covered = new Set(pairs.flatMap(([a,b])=>[a,b]));
+  check(pairs.length >= 2 && pairs.every(([a,b])=>a!==b && clueIds.includes(a) && clueIds.includes(b)), "invalid investigation trail");
+  check(clueIds.every(id=>covered.has(id) || (id==="k_bonus" && bonus)), "disconnected evidence");
+  if (spec.limits) {
+    const loose = clues.filter(c=>c.prop);
+    check(loose.length===4 && new Set(loose.map(c=>OBJECTS[c.objectId].roomId)).size===4,"missing prop location");
+  }
 
   // 1, 2: placeholders, ids, clues.
   check(!JSON.stringify(secret).includes("{{"), "unresolved placeholder");

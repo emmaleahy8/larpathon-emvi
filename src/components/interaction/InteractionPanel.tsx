@@ -38,10 +38,10 @@ export function InteractionPanel() {
   let searchable: ObjectId[] = [];
 
   if (panel.kind === "inspect") {
-    title = OBJECTS[panel.objectId].name;
+    title = panel.clue?.prop?.name ?? OBJECTS[panel.objectId].name;
     if (panel.clue) {
       tag = panel.isNew ? "New clue" : "Already noted";
-      text = `${panel.clue.title}. ${panel.clue.text}`;
+      text = panel.clue.prop ? panel.clue.text : `${panel.clue.title}. ${panel.clue.text}`;
     } else {
       tag = "Nothing useful";
       text = gameCase?.objectNotes[panel.objectId] ?? OBJECTS[panel.objectId].defaultNote;
@@ -73,7 +73,7 @@ export function InteractionPanel() {
                   key={id}
                   className={`border-2 px-2 ${nearby?.id === id ? "border-mustard text-mustard" : "border-paper/20 text-paper/70"}`}
                 >
-                  {OBJECTS[id].name}
+                  {gameCase?.clues.find(c=>c.objectId===id)?.prop?.name ?? OBJECTS[id].name}
                 </li>
               ))}
             </ul>

@@ -1,3 +1,6 @@
+import {exhibits} from "./exhibits";
+import {createFreeCase} from "@/server/engine";
+import {investigation,progress,connection} from "@/lib/investigation";
 import { describe, expect, it } from "vitest";
 import { OBJECTS, ROOMMATES } from "@/lib/constants";
 import type { ObjectId, RoommateId } from "@/lib/types";
@@ -64,4 +67,27 @@ describe("dorm map", () => {
     }
     for (const id of ids) expect(isBlocked(roommateSpot(id, ROOMMATES[id].bedroom)), id).toBe(false);
   });
+});
+
+it("places real evidence on reachable floor and connects finds in either order",()=>{
+  const shapes=new Set<string>(),positions=new Set<string>();
+  for(let i=0;i<45;i++){
+    const board=createFreeCase({recent:[]},"evidence-"+i).public;
+    const placed=exhibits(board);
+    expect(placed.size).toBe(2);
+    for(const [id,r] of placed){
+      const c=board.clues.find(c=>c.objectId===id)!;
+      shapes.add(c.prop!.sprite);
+      positions.add(key(r));
+      expect(reachable.some(p=>roomAt(p)===OBJECTS[id].roomId && distanceToRect(p,r)<5)).toBe(true);
+    }
+    const links=investigation(board.clues).map(([a,b])=>{
+      expect(connection(board.clues,[b,a])).toEqual(connection(board.clues,[a,b]));
+      return a+"+"+b;
+    });
+    expect(progress(board.clues,links,["c_bonus_lie"])).toEqual([true,true,false]);
+    expect(progress(board.clues,links,["c_liar_lie"])).toEqual([true,true,true]);
+  }
+  expect(shapes.size).toBeGreaterThan(2);
+  expect(positions.size).toBeGreaterThan(10);
 });

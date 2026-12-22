@@ -1,3 +1,4 @@
+import {drawExhibit, exhibits} from "./exhibits";
 import * as Phaser from "phaser";
 import { OBJECTS, ROOMMATES, ROOMS } from "@/lib/constants";
 import { useGameStore } from "@/lib/store";
@@ -44,6 +45,9 @@ export class DormScene extends Phaser.Scene {
   private viewKey = "house";
   private tweenAt = 0;
   private tweenMs = 0;
+  private exhibits:ReturnType<typeof exhibits>=new Map();
+  private evidence!:Phaser.GameObjects.Graphics;
+  private foundRef?:string[];
   private caseRef: unknown = null;
   private moving: Phaser.GameObjects.Graphics[] = [];
   private tick = -1;
@@ -96,6 +100,9 @@ export class DormScene extends Phaser.Scene {
     drawWindows(house);
     this.simple.add(house);
 
+    this.evidence=this.add.graphics().setDepth(995);
+    this.detail.add(this.evidence);
+    this.caseRef=null;
     this.player = this.add.graphics();
     drawPerson(this.player, "you", C.mustard);
     this.detail.add(this.player);
@@ -176,7 +183,18 @@ export class DormScene extends Phaser.Scene {
     const state = useGameStore.getState();
     if (state.case !== this.caseRef) {
       this.caseRef = state.case;
+      this.exhibits=state.case?exhibits(state.case):new Map();
+      this.foundRef=undefined;
       this.feet = entryPoint("living_room");
+    }
+
+    if(state.foundClueIds!==this.foundRef){
+      this.foundRef=state.foundClueIds;
+      this.evidence.clear();
+      for(const clue of state.case?.clues??[]){
+        const r=this.exhibits.get(clue.objectId);
+        if(r && clue.prop)drawExhibit(this.evidence,r,clue.prop.sprite,this.foundRef.includes(clue.id));
+      }
     }
 
     // While something else has the keyboard, let W, A, S, D, E and M be typed.
@@ -313,8 +331,8 @@ export class DormScene extends Phaser.Scene {
       const here = ROOM_IDS.filter((id) => viewName(id) === viewName(room));
       for (const item of here.flatMap((id) => FURNITURE[id])) {
         if (!item.id) continue;
-        const r = OBJECT_RECTS[item.id as ObjectId];
-        consider({ kind: "object", id: item.id }, distanceToRect(this.feet, r), r.x + r.w / 2, r.y - 16, OBJECTS[item.id].name);
+        const r = this.exhibits.get(item.id)??OBJECT_RECTS[item.id as ObjectId];
+        consider({ kind: "object", id: item.id }, distanceToRect(this.feet, r), r.x + r.w / 2, r.y - 16, state.case?.clues.find(c=>c.objectId===item.id)?.prop?.name??OBJECTS[item.id].name);
       }
       for (const id of ROOMMATE_IDS) {
         const at = state.roommateRooms[id];
@@ -330,7 +348,7 @@ export class DormScene extends Phaser.Scene {
     if (!found) return;
     this.prompt.setText(`E · ${found.text}`).setPosition(found.x, Math.max(found.y, ROOM_RECTS[state.playerRoom].y + 8));
     if (found.target.kind === "object") {
-      const r = OBJECT_RECTS[found.target.id];
+      const r = this.exhibits.get(found.target.id)??OBJECT_RECTS[found.target.id];
       this.outline.lineStyle(1, C.mustard, 1).strokeRect(r.x - 3, r.y - 3, r.w + 6, r.h + 6);
     }
   }

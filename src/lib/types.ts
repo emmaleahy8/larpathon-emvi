@@ -25,6 +25,7 @@ export type AiSource = "gemini" | "groq" | "scripted";
 /* ---------- Public: safe to send to the browser ---------- */
 
 export interface Clue {
+  prop?: {name:string; sprite:string};
   id: string;
   objectId: ObjectId;
   title: string;

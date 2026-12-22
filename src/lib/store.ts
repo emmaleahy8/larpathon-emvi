@@ -1,3 +1,4 @@
+import { connection } from "./investigation";
 import { create } from "zustand";
 import { api } from "./api";
 import { ApiRequestError } from "./api-error";
@@ -50,6 +51,7 @@ function initialState(): GameState {
     roommateRooms: perRoommate<RoomId>((id) => ROOMMATES[id].bedroom),
     nearby: null,
     panel: { kind: "explore" },
+    links: [], linkMessage: "",
     foundClueIds: [],
     quotes: [],
     brokenClaimIds: [],
@@ -177,6 +179,7 @@ export const useGameStore = create<GameStore>()((set, get) => {
       const clue = state.case?.clues.find((item) => item.objectId === target.id) ?? null;
       const isNew = clue !== null && !state.foundClueIds.includes(clue.id);
       set({
+        linkMessage: "",
         panel: { kind: "inspect", objectId: target.id, clue, isNew },
         foundClueIds: isNew ? [...state.foundClueIds, clue.id] : state.foundClueIds,
         inputLocked: false,
@@ -228,8 +231,19 @@ export const useGameStore = create<GameStore>()((set, get) => {
       }
     },
 
+    connectClues() {
+      const state = get();
+      const ids = state.selectedEvidence.filter(r=>r.kind==="clue" && state.foundClueIds.includes(r.id)).map(r=>r.id);
+      const pair = connection(state.case?.clues??[],ids);
+      if (!pair) return set({linkMessage:"No direct link. Try another pair or use these in a challenge."});
+      const key=pair[0]+"+"+pair[1];
+      set({links:state.links.includes(key)?state.links:[...state.links,key],
+        linkMessage:"CONNECTION FOUND · "+pair[3], selectedEvidence:[]});
+    },
+
     toggleEvidence(ref) {
       set((state) => ({
+        linkMessage: "",
         selectedEvidence: state.selectedEvidence.some((item) => sameRef(item, ref))
           ? state.selectedEvidence.filter((item) => !sameRef(item, ref))
           : [...state.selectedEvidence, ref].slice(-2),

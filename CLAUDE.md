@@ -105,3 +105,11 @@ npm run dev | npm test | npm run typecheck | npm run lint | npm run build
 - Files: PascalCase.tsx for components, kebab-case.ts otherwise (DormScene.ts is the exception).
 - Import with @/. Colours come from the CSS variables in globals.css.
 - UI text: plain, short, deadpan.
+
+<!-- Investigation handoff from Xavi
+Keep lib/investigation.ts, lib/props.ts, game/exhibits.ts and notebook/Leads.tsx together.
+Changes to clue IDs must update the evidence pairs and pass validateCase. Prop metadata is
+public and optional. Keep scoring, secret roles and challenge rules off the board.
+Case writer can supply props in observation order. Missing names use local sprite matching.
+No extra model call or change to B/C. Enable real cases with NEXT_PUBLIC_USE_MOCKS=0 at build time.
+-->

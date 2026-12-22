@@ -1,3 +1,4 @@
+import {exhibits} from "@/game/exhibits";
 import { expect, test, vi } from "vitest";
 import { archetypes } from "@/content/archetypes";
 import { approvedSpec, createDailyCase, createFreeCase } from "./engine";
@@ -62,11 +63,12 @@ test("two independent observations per axis are necessary before confession",()=
       const result=compileIncident(draft,reply(draft.brief).story,{caseId:String(n),mode:"free",dateKey:null},[]);
       expect(result).not.toBeNull();
       const {spec,secret}=result!;
+      expect(exhibits(secret.public).size).toBe(4);
       actors.add(secret.solution.who);
-      expect(secret.public.intro).toContain(draft.brief.trail[0]);
+      expect(secret.public.intro).toContain(draft.brief.place);
       expect(new Set(draft.brief.trail.map(x=>x.split(" / ")[0])).size).toBe(4);
       for (const [i,id] of [a.clues.find(c=>c.proves?.includes("what"))!.id,"k_extra_what","k_why"].entries()){
-        expect(secret.public.clues.find(c=>c.id===id)!.text).toContain(draft.brief.trail[i+1]);
+        expect(secret.public.clues.find(c=>c.id===id)!.text).toContain(reply(draft.brief).story.leads[i]);
       }
       if(n<8) expect(shortestSolution(secret)).toBeLessThanOrEqual(12);
       const known=new Set([...secret.public.clues,...secret.claims].map(c=>c.id));

@@ -1,3 +1,4 @@
+import { dressClues } from "@/lib/props";
 import { mentionsRoommate } from "@/lib/cast";
 import { z } from "zod";
 import { bonusSecret } from "@/content/archetypes";
@@ -19,6 +20,7 @@ const four = (limit: number) => z.array(line(limit)).length(4)
 const storySchema = z.strictObject({
   item: line(50), title: line(76), before: line(148), after: line(148),
   actions: four(72), motives: four(72), observations: four(170),
+  props: z.array(line(42)).length(4).optional().catch(undefined),
   leads: z.array(line(128)).length(3).refine(xs=>new Set(xs.map(key)).size===3),
   revelation: line(240), confession: line(200), details: z.record(z.string(), line(220)),
   privateChat: line(200), groupChat: line(200), ignore: line(200),
@@ -37,7 +39,8 @@ item: short concrete noun phrase with determiner. title: dry, specific, no spoil
 before and after: second-person (you, your), observable past-tense sentences one hour apart in place. Code adds times, place and first search location. No theories.
 actions and motives: arrays of FOUR distinct, mutually exclusive labels each. Put the true answers at the zero-based action and motive indexes.
 observations: FOUR physical discoveries at the four trail locations in order a0,a1,m0,m1. Each fits exactly the corresponding shortlist indexes. Together the first pair establishes what, the second why. Each is independently findable. Players type answers with no lists. Show the twist by clue two. Plant a distinctive concrete word in an observation and repeat it in revelation with a new meaning.
-leads: THREE short detective questions, one after each of the first three observations. Each must repeat a concrete noun from one of the two linked observations and connect a specific detail just found to something checkable at the NEXT location. Code prints that location. No generic directions or spoilers. The next discovery must answer that question. Ask about an unknown, never reveal evidence from the next room early.
+props: FOUR distinct 2-4 word physical exhibit titles in observation order. Name visible things only. Include the named objects in the observations. Choose different shapes, such as a ticket, bottle, key, diary, shirt, phone, parcel or photograph.
+leads: THREE short detective questions, one after each of the first three observations. Each must repeat a concrete noun from one of the two linked observations and connect a specific detail just found to something checkable at the NEXT location. Suggest the next room naturally through the physical detail. Do not give directions. No generic directions or spoilers. The next discovery must answer that question. Ask about an unknown, never reveal evidence from the next room early.
 revelation: third-person payoff explaining the scheme and its absurd scale. confession: first-person action in culprit's voice. details: object with EXACTLY the keys in slots, obey each brief. Paired proof must match. motive is first-person reason.
 privateChat, groupChat, ignore: three different funny second-person outcomes.
 Only guilty_secret requires story.slip:{word,quote,proof}. One unusual word in both a first-person slip and its physical proof, absent from title and opening.
@@ -150,7 +153,7 @@ export function compileIncident(draft: Draft, raw: unknown, identity: CaseIdenti
   const whatOptions = options(s.actions,"a"), whyOptions = options(s.motives,"m");
   const [scene,second,trace,last] = draft.rooms;
   const incident: IncidentTemplate = {
-    id, title:s.title, intro:"In the "+place+" at {{t.start}} — "+s.before+" At {{t.end}} — "+s.after+" Start at "+location(scene)+".",
+    id, title:s.title, intro:"In the "+place+" at {{t.start}} — "+s.before+" At {{t.end}} — "+s.after+" Look around the "+place+" for a glint.",
     vars:{
       item:s.item, place, slip:s.slip?.quote ?? "", slip_proof:s.slip?.proof ?? "",
       premise_quote:s.decoy ? "{{liar}} did it. I saw them "+s.decoy.sighting : "",
@@ -185,12 +188,13 @@ export function compileIncident(draft: Draft, raw: unknown, identity: CaseIdenti
       clues.push(clue);
     }
     // Attach directions after the observation, leaving the proof prefix intact.
-    if (i<3) clue.text += " "+s.leads[i]+" ("+location(draft.rooms[i+1])+")";
+    if (i<3) clue.text += " "+s.leads[i];
     if (i===3) clue.text += " "+branch(brief.id,clues,casting);
     limits[clue.id] = {axis,options:list.map(o=>o.id), observation:s.observations[i]};
   });
   const spec: CaseSpec = {...base,incident,archetype:{...base.archetype,clues,summary:base.archetype.summary+" "+s.revelation},solution:0,
     details:s.details,casting,limits};
   const secret = buildCase(spec,identity,seededRandom(identity.caseId+":layout"));
+  if(s.props && new Set(s.props.map(key)).size===4) dressClues(secret.public.clues,s.props);
   return validateCase(secret,spec).length ? null : {secret,spec};
 }

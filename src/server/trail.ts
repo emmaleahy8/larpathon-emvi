@@ -36,5 +36,5 @@ export function branch(kind: ArchetypeId, clues: TemplateClue[], casting: Castin
   const ref = clues.find(c=>c.id===id)!.object;
   const target = typeof ref==="string" ? ref :
     "incident" in ref ? "kitchen_bin" : SLOTS[casting[ref.role]][ref.slot];
-  return question+" ("+location(target)+")";
+  return question+" Look around "+ROOMS[OBJECTS[target].roomId].name+".";
 }

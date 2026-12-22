@@ -2208,3 +2208,9 @@ For new content, run the following from the repo root.
 The second command creates a private AI writing brief with the last two motifs excluded by instruction. The offline planner chooses the six mathematical observations before receiving a story. The checker removes observations one at a time to detect redundant constraints. This stricter authoring exercise is separate from the deliberately redundant challenge routes used in gameplay.
 
 Review the resulting story before mapping it to the incident and archetype contracts in section 6.5. Only include compatible pairs. Register approved content in src/content/incidents/index.ts and run npm test and npm run typecheck. The offline tools and live Free Play share src/server/mystery-math.mjs. Free Play solves seeded graphs before the writer invents the context. The incident registry is needed only for approved fallback, Daily and forced play. The selected role assignments and private alternative lists inform the writer. Playable clues and legal challenges still use the authored templates. The provider cannot set the answer. Daily and forced cases keep approved gameplay.
+
+### Guided investigations and physical evidence
+
+Xavi merged the six-pattern writer and added a notebook investigation board. Free Play can supply four prop names in observation order. The engine attaches sprite metadata without changing proof IDs. Phaser places loose props near their original anchors and moves the E target with them. Daily and approved cases use two loose exhibits. Other clues remain searchable in furniture.
+
+Select two physical clues in Clues, then Connect. Connections and the three hint levels are free. The final milestone also needs a successful non-bonus challenge. These are optional aids to deduction. They do not block an accusation or change server scoring. The server checks coverage of the clue pairs. Word overlap and pair checks cannot guarantee the AI wrote a convincing explanation.
