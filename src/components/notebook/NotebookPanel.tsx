@@ -1,13 +1,53 @@
 "use client";
 
+import { useState } from "react";
+import { Tabs } from "@base-ui/react/tabs";
+import { Patrick_Hand } from "next/font/google";
 import { X } from "lucide-react";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { notched, pixelFont } from "@/components/shell/pixel";
 import { useGameStore } from "@/lib/store";
+import { cn } from "@/lib/utils";
 import { CaseTab } from "./CaseTab";
 import { ChatsTab } from "./ChatsTab";
 import { CluesTab } from "./CluesTab";
 
-const TRIGGER = "text-ink/70 hover:text-ink data-active:bg-ink data-active:text-paper";
+const handwriting = Patrick_Hand({ subsets: ["latin"], weight: "400" });
+
+const TABS = ["case", "clues", "chats"] as const;
+type TabName = (typeof TABS)[number];
+const CONTENT: Record<TabName, () => React.ReactNode> = { case: CaseTab, clues: CluesTab, chats: ChatsTab };
+
+/** Stepped top corners, like a pixel-art folder tab. */
+const FOLDER_TAB =
+  "[clip-path:polygon(0_100%,0_8px,4px_8px,4px_4px,8px_4px,8px_0,calc(100%-8px)_0,calc(100%-8px)_4px,calc(100%-4px)_4px,calc(100%-4px)_8px,100%_8px,100%_100%)]";
+
+/** One lined sheet. */
+function Page({ tab }: { tab: TabName }) {
+  const Content = CONTENT[tab];
+  return (
+    <div className="relative h-full border-4 border-[#2b1b1a] bg-paper">
+      <div className="notebook-lines h-full overflow-y-auto pr-3 pl-12 text-lg leading-7">
+        <Content />
+      </div>
+      {/* The red margin line. */}
+      <div aria-hidden className="pointer-events-none absolute inset-y-0 left-9 w-0.5 bg-stamp/45" />
+    </div>
+  );
+}
+
+/** The wire rings down the side of a flip notebook. */
+function Rings() {
+  return (
+    <div aria-hidden className="pointer-events-none absolute inset-y-2 -left-3 z-20 flex flex-col justify-between">
+      {Array.from({ length: 14 }, (_, i) => (
+        <span key={i} className="flex items-center">
+          <span className="h-2.5 w-6 border-2 border-[#2b1b1a] bg-[#9aa0a6] shadow-[inset_0_2px_0_#ece4d6]" />
+          <span className="size-2 bg-[#2b1b1a]" />
+        </span>
+      ))}
+    </div>
+  );
+}
 
 /** What's currently picked for the next challenge, visible from every tab. */
 function Selection() {
@@ -18,8 +58,8 @@ function Selection() {
   if (!selected.length) return null;
 
   return (
-    <div className="border-t border-ink/30 pt-2">
-      <p className="text-xs opacity-60">Evidence picked ({selected.length} of 2)</p>
+    <div className="text-paper">
+      <p className="text-sm text-paper/60">Evidence picked ({selected.length} of 2)</p>
       <ul className="mt-1 space-y-1">
         {selected.map((ref) => {
           const label =
@@ -27,9 +67,9 @@ function Selection() {
               ? clues?.find((clue) => clue.id === ref.id)?.title
               : `“${quotes.find((quote) => quote.id === ref.id)?.quote}”`;
           return (
-            <li key={ref.id} className="flex items-center gap-2 rounded bg-mustard px-2 py-0.5 text-xs">
+            <li key={ref.id} className="flex items-center gap-2 bg-mustard px-2 text-ink">
               <span className="min-w-0 flex-1 truncate">{label}</span>
-              <button type="button" aria-label="Remove" onClick={() => toggle(ref)}>
+              <button type="button" aria-label="Remove" onClick={() => toggle(ref)} className="cursor-pointer">
                 <X className="size-3" />
               </button>
             </li>
@@ -45,31 +85,78 @@ export function NotebookPanel() {
   const quoteCount = useGameStore((state) => state.quotes.length);
   const canAccuse = useGameStore((state) => state.phase === "investigating" && !state.busy);
   const accuse = useGameStore((state) => state.openAccusation);
+  const [tab, setTab] = useState<TabName>("case");
+  /** The page being turned away from, while the animation runs. */
+  const [from, setFrom] = useState<TabName | null>(null);
+
+  const labels: Record<TabName, string> = {
+    case: "Case",
+    clues: `Clues (${clueCount})`,
+    chats: `Chats (${quoteCount})`,
+  };
+  // Going forward, the old page lifts away. Going back, the new page drops on top of the old one.
+  const forward = from !== null && TABS.indexOf(tab) > TABS.indexOf(from);
+  const under = from !== null && !forward ? from : tab;
+  const leaf = from === null ? null : forward ? from : tab;
+
+  function turnTo(next: TabName) {
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setFrom(still ? null : tab);
+    setTab(next);
+  }
 
   return (
-    <aside className="flex h-full flex-col gap-2 bg-paper p-3 text-ink">
-      <Tabs defaultValue="case" className="min-h-0 flex-1">
-        <TabsList className="w-full bg-ink/10">
-          <TabsTrigger value="case" className={TRIGGER}>Case</TabsTrigger>
-          <TabsTrigger value="clues" className={TRIGGER}>Clues ({clueCount})</TabsTrigger>
-          <TabsTrigger value="chats" className={TRIGGER}>Chats ({quoteCount})</TabsTrigger>
-        </TabsList>
-        <TabsContent value="case" className="min-h-0 overflow-y-auto">
-          <CaseTab />
-        </TabsContent>
-        <TabsContent value="clues" className="min-h-0 overflow-y-auto">
-          <CluesTab />
-        </TabsContent>
-        <TabsContent value="chats" className="min-h-0 overflow-y-auto">
-          <ChatsTab />
-        </TabsContent>
-      </Tabs>
+    <aside className={cn(handwriting.className, "flex h-full flex-col gap-2 border-l-4 border-night bg-panel p-2 text-ink")}>
+      <Tabs.Root value={tab} onValueChange={(next) => turnTo(next as TabName)} className="flex min-h-0 flex-1 flex-col pl-3">
+        <Tabs.List className="flex items-end gap-1 pl-4">
+          {TABS.map((name) => (
+            <Tabs.Tab
+              key={name}
+              value={name}
+              className={cn(
+                FOLDER_TAB,
+                "flex-1 cursor-pointer bg-[#2b1b1a] px-1 pt-1 text-lg",
+                name === tab ? "h-10" : "h-8",
+              )}
+            >
+              <span
+                className={cn(FOLDER_TAB, "flex h-full items-center justify-center", name === tab ? "bg-paper" : "bg-[#cbb98f]")}
+              >
+                {labels[name]}
+              </span>
+            </Tabs.Tab>
+          ))}
+        </Tabs.List>
+
+        {/* The shadow is the stack of pages underneath. */}
+        <div className="relative mr-2 mb-2 min-h-0 flex-1 shadow-[4px_4px_0_#cbb98f,8px_8px_0_#2b1b1a] [perspective:1200px]">
+          <Tabs.Panel value={tab} className="absolute inset-0 outline-none">
+            <Page key={under} tab={under} />
+          </Tabs.Panel>
+          {leaf && (
+            <div
+              key={`${from}-${tab}`}
+              aria-hidden
+              inert
+              onAnimationEnd={() => setFrom(null)}
+              className={cn(
+                "pointer-events-none absolute inset-0 z-10 origin-left",
+                forward ? "animate-[page-away_500ms_ease-in_forwards]" : "animate-[page-back_500ms_ease-out_forwards]",
+              )}
+            >
+              <Page tab={leaf} />
+            </div>
+          )}
+          <Rings />
+        </div>
+      </Tabs.Root>
+
       <Selection />
       <button
         type="button"
         onClick={accuse}
         disabled={!canAccuse}
-        className="font-heading w-full rounded bg-stamp py-2 text-lg text-paper hover:opacity-90 disabled:opacity-40"
+        className={cn(pixelFont.className, notched, "w-full cursor-pointer bg-stamp py-2 text-2xl text-paper hover:brightness-110 disabled:cursor-default disabled:opacity-40")}
       >
         Make an accusation
       </button>

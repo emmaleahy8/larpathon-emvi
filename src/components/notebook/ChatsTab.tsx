@@ -4,7 +4,7 @@ import { ROOMMATES } from "@/lib/constants";
 import { useGameStore } from "@/lib/store";
 import { cn } from "@/lib/utils";
 import type { EvidenceRef, RevealedClaim, RoommateId } from "@/lib/types";
-import { PaperButton, sameRef } from "./parts";
+import { NOTE_BUTTON, PaperButton, sameRef } from "./parts";
 
 function Quote({ quote }: { quote: RevealedClaim }) {
   const broken = useGameStore((state) => state.brokenClaimIds.includes(quote.id));
@@ -23,48 +23,48 @@ function Quote({ quote }: { quote: RevealedClaim }) {
   else if (chosen) blocker = "A quote can't disprove itself.";
 
   return (
-    <li className={cn("rounded border border-ink/30 p-2", chosen && "border-2 border-mustard")}>
+    <li className={cn(chosen && "bg-mustard/25")}>
       <p className={cn(broken && "line-through opacity-60")}>&ldquo;{quote.quote}&rdquo;</p>
       {broken && (
-        <span className="font-heading mt-1 inline-block -rotate-3 border-2 border-stamp px-1 text-xs text-stamp">
+        <span className="inline-block h-7 -rotate-3 border-2 border-stamp px-2 text-base leading-6 text-stamp">
           BROKEN
         </span>
       )}
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        <PaperButton on={chosen} onClick={() => toggleEvidence(ref)}>
+      <div className="flex min-h-7 flex-wrap items-center gap-2">
+        <PaperButton className={NOTE_BUTTON} on={chosen} onClick={() => toggleEvidence(ref)}>
           {chosen ? "Selected" : "Use as evidence"}
         </PaperButton>
         {!broken && (
           <PaperButton
             disabled={!ready || blocker !== null}
             onClick={() => challenge(quote.id)}
-            className="border-stamp text-stamp"
+            className={cn(NOTE_BUTTON, "border-stamp text-stamp")}
           >
             Challenge
           </PaperButton>
         )}
       </div>
-      {!broken && blocker && <p className="mt-1 text-xs opacity-60">{blocker}</p>}
+      {!broken && blocker && <p className="text-base leading-7 opacity-60">{blocker}</p>}
     </li>
   );
 }
 
 export function ChatsTab() {
   const quotes = useGameStore((state) => state.quotes);
-  if (!quotes.length) return <p className="opacity-70">No quotes yet. Ask somebody something.</p>;
+  if (!quotes.length) return <p className="pt-7 opacity-70">No quotes yet. Ask somebody something.</p>;
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-7 py-7">
       {(Object.keys(ROOMMATES) as RoommateId[]).map((id) => {
         const own = quotes.filter((quote) => quote.speaker === id);
         if (!own.length) return null;
         return (
           <section key={id}>
-            <h3 className="font-heading flex items-center gap-2">
+            <h3 className="flex items-center gap-2 text-2xl leading-7">
               <span className="size-3 rounded-full" style={{ backgroundColor: ROOMMATES[id].color }} />
               {ROOMMATES[id].name}
             </h3>
-            <ul className="mt-1 space-y-2">
+            <ul className="space-y-7">
               {own.map((quote) => (
                 <Quote key={quote.id} quote={quote} />
               ))}

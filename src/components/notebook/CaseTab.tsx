@@ -24,12 +24,12 @@ function Suspect({ id }: { id: RoommateId }) {
         type="button"
         onClick={() => cycle(`who:${id}`)}
         aria-label={`${name}: ${MARKS[mark].word}`}
-        className="flex w-full items-center gap-3 rounded px-1 py-1 text-left hover:bg-ink/10"
+        className="flex h-7 w-full cursor-pointer items-center gap-3 text-left hover:bg-ink/10"
       >
-        <span className="flex size-7 shrink-0 items-center justify-center rounded border-2 border-ink/60 text-lg font-bold">
+        <span className="flex size-6 shrink-0 items-center justify-center border-2 border-ink/70 text-xl leading-none">
           {MARKS[mark].symbol}
         </span>
-        <span className={mark === "no" ? "text-base line-through opacity-60" : "text-base"}>{name}</span>
+        <span className={mark === "no" ? "text-xl line-through opacity-60" : "text-xl"}>{name}</span>
       </button>
     </li>
   );
@@ -40,20 +40,20 @@ export function CaseTab() {
   if (!gameCase) return null;
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-7 pb-7">
       <header>
-        <h2 className="font-heading text-3xl leading-tight text-stamp">{gameCase.title}</h2>
-        <p className="mt-2">{gameCase.intro}</p>
+        <h2 className="text-4xl leading-[3.5rem] text-stamp">{gameCase.title}</h2>
+        <p>{gameCase.intro}</p>
       </header>
 
       <section>
-        <h3 className="font-heading border-b border-ink/30 text-lg">Suspects</h3>
-        <ul className="mt-1">
+        <h3 className="text-2xl leading-7 underline underline-offset-4">Suspects</h3>
+        <ul>
           {(Object.keys(ROOMMATES) as RoommateId[]).map((id) => (
             <Suspect key={id} id={id} />
           ))}
         </ul>
-        <p className="mt-2 text-xs opacity-70">? Undecided · ✕ Ruled out · ✓ Suspicious</p>
+        <p className="text-base leading-7 opacity-70">? Undecided · ✕ Ruled out · ✓ Suspicious</p>
       </section>
     </div>
   );
