@@ -1,4 +1,5 @@
 "use client";
+import { investigation, purposes } from "@/lib/investigation";
 
 import { Pin } from "lucide-react";
 import { OBJECTS, ROOMS } from "@/lib/constants";
@@ -17,6 +18,7 @@ export function CluesTab() {
 
   const isPinned = (id: string) => pinned.some((item) => item.id === id);
   // Pinned first, otherwise in the order they were found.
+  const pairs = investigation(clues??[]);
   const found = foundIds
     .flatMap((id) => clues?.filter((clue) => clue.id === id) ?? [])
     .sort((a, b) => Number(isPinned(b.id)) - Number(isPinned(a.id)));
@@ -33,12 +35,13 @@ export function CluesTab() {
           <li key={clue.id} className={cn(chosen && "bg-mustard/25")}>
             <h3 className="text-3xl leading-[34px] text-stamp">{clue.title}</h3>
             <p className="text-xl leading-[34px] opacity-60">
-              {object.name}, {ROOMS[object.roomId].name}
+              {clue.prop ? 'Loose evidence' : object.name}, {ROOMS[object.roomId].name}
             </p>
             <p>{clue.text}</p>
+            <p className="text-xl text-stamp">{purposes[clue.id]??pairs.find(([a,b])=>[a,b].includes(clue.id))?.[2]}</p>
             <div className="flex h-[34px] items-center gap-2">
               <PaperButton className={NOTE_BUTTON} on={chosen} onClick={() => toggleEvidence(ref)}>
-                {chosen ? "Selected" : "Use as evidence"}
+                {chosen ? "Selected" : "Select clue"}
               </PaperButton>
               <PaperButton className={NOTE_BUTTON} on={isPinned(clue.id)} onClick={() => togglePin(ref)}>
                 <Pin className="size-3" /> {isPinned(clue.id) ? "Pinned" : "Pin"}

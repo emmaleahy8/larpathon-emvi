@@ -1,3 +1,4 @@
+import {dressClues} from "./props";
 import accuse from "@/fixtures/accuse.json";
 import ask from "@/fixtures/ask.json";
 import caught from "@/fixtures/challenge-caught.json";
@@ -9,6 +10,8 @@ import { ApiRequestError } from "./api-error";
 import { ACTIONS_TOTAL, ROOMMATES } from "./constants";
 import type { AskResponse, CaseResponse, ChallengeResponse, Reply, Reveal, RoommateId } from "./types";
 
+const sample = structuredClone(publicCase as unknown as CaseResponse);
+dressClues(sample.case.clues);
 const DELAY_MS = 400;
 let actionsLeft = ACTIONS_TOTAL;
 
@@ -34,12 +37,12 @@ const speakerOf: Record<string, RoommateId> = { c_liar_lie: "rohan", c_liar_saw:
 export const mockApi: Api = {
   async createCase() {
     actionsLeft = ACTIONS_TOTAL;
-    return later(publicCase as unknown as CaseResponse);
+    return later(sample);
   },
 
   async getDaily(date) {
     actionsLeft = ACTIONS_TOTAL;
-    const response = structuredClone(publicCase as unknown as CaseResponse);
+    const response = structuredClone(sample);
     response.case.mode = "daily";
     response.case.dateKey = date;
     return later(response);

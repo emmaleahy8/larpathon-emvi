@@ -1,4 +1,5 @@
 "use client";
+import { Leads } from "./Leads";
 
 import { ROOMMATES } from "@/lib/constants";
 import { useGameStore } from "@/lib/store";
@@ -46,6 +47,7 @@ export function CaseTab() {
         <p>{gameCase.intro}</p>
       </header>
 
+      <Leads key={gameCase.caseId} />
       <section>
         <h3 className="text-3xl leading-[34px] underline underline-offset-4">Suspects</h3>
         <ul>

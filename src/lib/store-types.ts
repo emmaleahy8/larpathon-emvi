@@ -43,6 +43,8 @@ export interface GameState {
   nearby: Target | null;
   panel: Panel;
 
+  links: string[];
+  linkMessage: string;
   foundClueIds: string[];
   quotes: RevealedClaim[];
   brokenClaimIds: string[];
@@ -78,6 +80,7 @@ export interface GameActions {
   closePanel(): void;
   ask(question: string): Promise<void>;
   /** Adds or removes. Adding a third replaces the oldest. */
+  connectClues(): void;
   toggleEvidence(ref: EvidenceRef): void;
   challenge(claimId: string): Promise<void>;
   cycleMark(key: MarkKey): void;

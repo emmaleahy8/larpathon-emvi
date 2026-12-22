@@ -55,11 +55,16 @@ function Selection() {
   const clues = useGameStore((state) => state.case?.clues);
   const quotes = useGameStore((state) => state.quotes);
   const toggle = useGameStore((state) => state.toggleEvidence);
-  if (!selected.length) return null;
+  const connect = useGameStore(s=>s.connectClues);
+  const message = useGameStore(s=>s.linkMessage);
+  if (!selected.length && !message) return null;
 
   return (
     <div className="text-paper">
-      <p className="text-lg text-paper/60">Evidence picked ({selected.length} of 2)</p>
+      {message && <p role="status" className="bg-mustard px-2 text-xl leading-tight text-ink">{message}</p>}
+      {selected.length===2 && selected.every(r=>r.kind==="clue") ?
+        <button className="w-full cursor-pointer bg-paper text-xl text-ink hover:bg-mustard" onClick={connect}>Connect clues · Free</button>
+        : selected.length>0 && <p className="text-lg text-paper/80">Pick two clues to connect or challenge a quote</p>}
       <ul className="mt-1 space-y-1">
         {selected.map((ref) => {
           const label =

@@ -1,3 +1,4 @@
+import { dressClues } from "@/lib/props";
 import { personalise } from "./narrative";
 import { archetypes, bonusSecret } from "@/content/archetypes";
 import { incidents } from "@/content/incidents";
@@ -149,6 +150,7 @@ export function buildCase(spec: CaseSpec, identity: CaseIdentity, random: Random
     text: fill(clue.text),
   }));
 
+  dressClues(clues);
   const claims: Claim[] = [...archetype.claims, ...(bonus ? bonusSecret.claims : [])].map((claim) => ({
     id: claim.id,
     speaker: casting[claim.role],

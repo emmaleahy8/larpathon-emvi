@@ -2,27 +2,68 @@ import { cast } from "@/lib/cast";
 import type { ArchetypeId, Casting, RoommateId, Stage } from "@/lib/types";
 import { pick, seededRandom } from "./random";
 
-// Each premise is a way a small trespass can grow, independent of the proof graph.
+// Independent of the six deduction graphs. Keep these keys stable for reveal history.
 export const premises = {
-  enterprise: "A favour has become an unofficial service. Reveal the scale through a ridiculous customer request.",
-  conspiracy: "A whole network of unwitting beneficiaries follows a rule the player never agreed to. One person set it up.",
-  obsession: "A private ritual has swallowed a shared resource. Reveal the bizarre metric used to declare success.",
-  shortcut: "Avoiding one minute of work has grown into a wildly expensive workaround. Account for the wasted effort.",
-  revenge: "A tiny slight has earned a wildly disproportionate, carefully documented response.",
-  doubleLife: "A secret audience thinks the culprit leads a life paid for with the player's belongings.",
-  status: "An attempt to impress one person has grown into a public performance at the player's expense.",
-  experiment: "The player has unknowingly been enrolled in a ludicrous experiment. Reveal the result nobody asked for.",
-  bureaucracy: "An invented household rule has acquired enforcement, exceptions and a queue of people using it.",
-  lie: "One little fib required a second, then physical infrastructure. Show the moment backing down became cheaper.",
+  rabbitHole: "A small violation exposes an absurd hidden operation. Show its scale through one customer's very specific complaint.",
+  snowball: "A small mistake prompts two increasingly laborious fixes. Leave traces of both.",
+  doubleLife: "An audience knows a second version of the culprit. Show what keeping up the act costs the house.",
+  coldWar: "A tiny slight sparks an escalating feud. A countermeasure reveals what started it.",
+  crossedWires: "Two people took the same promise differently. The second interpretation explains the absurd outcome.",
+  takeover: "One person quietly repurposed a shared space. Show how far the new rules already reach.",
+  goodIntentions: "One unsolicited favour has catastrophic consequences. Show the wildly wrong assumption behind it.",
+  alliance: "Two incompatible needs mesh perfectly at your expense. One party may be an unwitting beneficiary.",
 };
+
+// A family specifies the violation and possible kinds of harm, never a fixed story.
+export const stakes = [
+  "loss of privacy", "public humiliation", "friends turning against you", "being blamed for someone else's behaviour",
+  "loss of access to your own home comforts", "unwanted obligations", "loss of control over your identity", "having to live with an intolerable mess",
+];
+export const families: [string, number[]][] = [
+  ["invasion of privacy", [0,1,6]], ["social sabotage", [1,2,3]],
+  ["unauthorised business at home", [0,4,5]], ["weaponised incompetence", [3,5,7]],
+  ["food tampering or a communal meal gone wrong", [2,3,7]], ["domestic turf war", [2,4,7]],
+  ["impersonation", [1,5,6]], ["hygiene disaster", [3,4,7]],
+  ["uninvited guests", [0,4,5]], ["reputation management", [1,2,6]],
+  ["damage to the flat", [3,4,7]], ["household politics", [2,3,5]],
+  ["monopolising a shared resource", [4,5,7]], ["interfering with a date", [0,1,2]],
+  ["extreme cost cutting", [3,4,7]],
+];
 
 type Premise = keyof typeof premises;
 const favourite: Record<RoommateId, Premise[]> = {
-  arjun: ["obsession","experiment","status","bureaucracy","doubleLife"],
-  rohan: ["shortcut","enterprise","conspiracy","bureaucracy","lie"],
-  kabir: ["revenge","status","doubleLife","conspiracy","enterprise"],
-  dev: ["lie","conspiracy","shortcut","enterprise","status"],
+  arjun: ["takeover","goodIntentions","doubleLife","coldWar","rabbitHole"],
+  rohan: ["snowball","rabbitHole","alliance","takeover","goodIntentions"],
+  kabir: ["coldWar","doubleLife","crossedWires","alliance","rabbitHole"],
+  dev: ["crossedWires","snowball","alliance","goodIntentions","doubleLife"],
 };
+
+// Vary the inciting event as well as the eventual explanation. A crowd arriving
+// at the door should not become the new missing-property deadline.
+const openings = [
+  "Only you are present. A physical change shows how badly a boundary was crossed.",
+  "A message intended for someone else makes a normal household object alarming.",
+  "One familiar person treats you very differently without explaining why.",
+  "Something ordinary now does the opposite of what you need. Show the consequence.",
+  "An outsider behaves as though an outrageous arrangement is perfectly normal.",
+];
+const motives: Record<RoommateId,string[]> = {
+  arjun:["preserve a streak", "hide a lapse", "optimise the whole flat", "prove a ridiculous fitness theory"],
+  rohan:["outsource a chore", "avoid getting up", "automate an awkward conversation", "avoid repeating one tiny task"],
+  kabir:["control an invitation", "protect a source", "win a social rivalry", "decide which rumour survives"],
+  dev:["avoid retracting a promise", "please two rivals", "avoid turning down a favour", "spare someone embarrassment"],
+};
+
+// This suffix travels only in the existing post-game incidentId, never on the board.
+const plots = Object.keys(premises) as Premise[];
+export function readHistory(ids: string[]) {
+  return ids.flatMap(id => {
+    const match = /^new_[\p{L}\p{N}]{1,40}~([0-9a-e])([0-7])([0-3])([0-7])([0-4])([0-3])$/u.exec(id);
+    if (!match) return [];
+    const [,f,p,c,h,o,m] = match;
+    return [{family:parseInt(f,36), premise:plots[+p], culprit:Object.keys(cast)[+c], harm:+h, opening:+o, motive:+m}];
+  });
+}
 
 // One shared memory per pair. The pair can occupy any roles in a new round.
 const history: [RoommateId,RoommateId,string][] = [
@@ -34,33 +75,30 @@ const history: [RoommateId,RoommateId,string][] = [
   ["kabir","dev","The gossip queen made her the face of a party uninvitation service. She apologised to every guest and invited them all back."],
 ];
 
-export const stakes = [
-  "Your landlord has given you until tonight to put this right or pay for it.",
-  "You need it for a paid shift that starts in an hour.",
-  "You saved for weeks to buy it. You cannot afford a replacement.",
-  "You borrowed it from a friend who is already on the way to collect it.",
-  "The entire replacement charge has landed on your share of the rent.",
-  "You have just been blamed in the building chat. Your neighbours want an apology.",
-  "You paid for a week's supply. It has lasted one afternoon.",
-  "You have to hand it back tomorrow to get your deposit back.",
-];
-
-export function narrative(casting: Casting, kind: ArchetypeId, seed: string) {
+export function narrative(casting: Casting, kind: ArchetypeId, seed: string, recent: string[] = []) {
   const random = seededRandom(seed+":plot");
   const {culprit,helper} = casting;
+  const past = readHistory(recent);
   const relationship = history.find(([a,b]) =>
     (a===culprit && b===helper) || (b===culprit && a===helper))![2];
-  const available = favourite[culprit].filter(x => kind!=="false_premise" || !["revenge","doubleLife"].includes(x));
-  const premise = pick(random,available);
+  const available = favourite[culprit].filter(x => kind!=="false_premise" || !["coldWar","doubleLife","takeover"].includes(x));
+  const fresh = available.filter(x=>!past.slice(0,2).some(h=>h.premise===x));
+  const premise = pick(random,fresh.length ? fresh : available.filter(x=>x!==past[0]?.premise));
+  const family = pick(random,families.map((_,i)=>i).filter(i=>!past.some(h=>h.family===i)));
+  const [violation,harms] = families[family];
+  const harm = pick(random,harms.filter(i=>!past.slice(0,2).some(h=>h.harm===i)));
+  const opening = pick(random,openings.map((_,i)=>i).filter(i=>!past.slice(0,3).some(h=>h.opening===i)));
+  const lastMotive = past.find(h=>h.culprit===culprit)?.motive;
+  const motive = pick(random,motives[culprit].map((_,i)=>i).filter(i=>i!==lastMotive));
+  const tag = family.toString(36)+plots.indexOf(premise)+Object.keys(cast).indexOf(culprit)+harm+opening+motive;
   const role = (id: RoommateId) => {
-    const {gender,persona,drive,tell} = cast[id];
-    return {gender,persona,drive,tell};
+    const {drive,tell} = cast[id];
+    return {drive,tell};
   };
-  return {
-    stakes: pick(random,stakes),
-    premise, escalation:premises[premise], relationship,
+  return {tag, brief:{
+    violation, opening:openings[opening], motive:motives[culprit][motive], stakes:stakes[harm], premise, escalation:premises[premise], relationship,
     culprit:role(culprit), helper:role(helper), liar:role(casting.liar), witness:role(casting.witness),
-  };
+  }};
 }
 
 // Order only unlocked facts. A lie, a slip or the final confession never moves stages.
